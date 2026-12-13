@@ -1,0 +1,75 @@
+{
+  "account_label": "synthetic-secure-aws-lab",
+  "environment": "demonstration-hardened",
+  "s3_buckets": [
+    {
+      "name": "corp-customer-backups-hardened",
+      "acl": "private",
+      "public_access_block": {
+        "block_public_acls": true,
+        "ignore_public_acls": true,
+        "block_public_policy": true,
+        "restrict_public_buckets": true
+      },
+      "encryption": {
+        "enabled": true,
+        "algorithm": "aws:kms"
+      },
+      "logging": {
+        "enabled": true,
+        "target_bucket": "corp-security-audit-logs"
+      },
+      "versioning": "Enabled"
+    }
+  ],
+  "iam_policies": [
+    {
+      "name": "LeastPrivilegeAppReadPolicy",
+      "document": {
+        "Version": "2012-10-17",
+        "Statement": [
+          {
+            "Effect": "Allow",
+            "Action": ["s3:GetObject", "s3:ListBucket"],
+            "Resource": [
+              "arn:aws:s3:::corp-customer-backups-hardened",
+              "arn:aws:s3:::corp-customer-backups-hardened/*"
+            ],
+            "Condition": {
+              "Bool": {
+                "aws:SecureTransport": "true"
+              }
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "security_groups": [
+    {
+      "group_id": "sg-0f9e8d7c6b5a99999",
+      "name": "hardened-app-sg",
+      "ingress": [
+        {
+          "protocol": "tcp",
+          "from_port": 443,
+          "to_port": 443,
+          "cidr_blocks": ["10.20.0.0/16"],
+          "description": "Internal load balancer HTTPS only"
+        }
+      ]
+    }
+  ],
+  "cloudtrail": {
+    "enabled": true,
+    "multi_region": true,
+    "log_file_validation": true
+  },
+  "monitoring": {
+    "guardduty_enabled": true
+  },
+  "storage_defaults": {
+    "ebs_encryption_by_default": true,
+    "rds_storage_encrypted": true
+  }
+}

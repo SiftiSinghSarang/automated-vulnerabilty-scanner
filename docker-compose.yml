@@ -1,0 +1,97 @@
+services:
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    container_name: vulnscope-backend
+    environment:
+      VULNSCOPE_ENV: production
+      VULNSCOPE_HOST: 0.0.0.0
+      VULNSCOPE_PORT: 8000
+      DATABASE_URL: sqlite:////app/data/vulnscope.db
+      REPORTS_DIR: /app/data/reports
+      ALLOW_PRIVATE_LAB_NETWORKS: "true"
+      ALLOWED_LAB_HOSTS: "localhost,127.0.0.1,::1,insecure-app,secure-app,demo-tls,host.docker.internal"
+      CORS_ORIGINS: "http://localhost:5173,http://127.0.0.1:5173"
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - vulnscope_data:/app/data
+    networks:
+      - vulnscope_lab
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health')"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+    container_name: vulnscope-frontend
+    ports:
+      - "127.0.0.1:5173:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+    networks:
+      - vulnscope_lab
+    restart: unless-stopped
+
+  insecure-app:
+    build:
+      context: .
+      dockerfile: demo/Dockerfile.demo
+    container_name: vulnscope-demo-insecure
+    command: ["python", "/app/insecure-app/app.py"]
+    environment:
+      DEMO_BIND_HOST: 0.0.0.0
+      DEMO_PORT: 8081
+    ports:
+      - "127.0.0.1:8081:8081"
+    networks:
+      - vulnscope_lab
+    restart: unless-stopped
+
+  secure-app:
+    build:
+      context: .
+      dockerfile: demo/Dockerfile.demo
+    container_name: vulnscope-demo-secure
+    command: ["python", "/app/secure-app/app.py"]
+    environment:
+      DEMO_BIND_HOST: 0.0.0.0
+      DEMO_PORT: 8082
+      ENABLE_TLS: "false"
+    ports:
+      - "127.0.0.1:8082:8082"
+    networks:
+      - vulnscope_lab
+    restart: unless-stopped
+
+  demo-tls:
+    build:
+      context: .
+      dockerfile: demo/Dockerfile.demo
+    container_name: vulnscope-demo-tls
+    command: ["python", "/app/secure-app/app.py"]
+    environment:
+      DEMO_BIND_HOST: 0.0.0.0
+      DEMO_PORT: 8444
+      ENABLE_TLS: "true"
+      TLS_CERT_FILE: /app/certs/lab-cert.pem
+      TLS_KEY_FILE: /app/certs/lab-key.pem
+    ports:
+      - "127.0.0.1:8444:8444"
+    networks:
+      - vulnscope_lab
+    restart: unless-stopped
+
+volumes:
+  vulnscope_data:
+
+networks:
+  vulnscope_lab:
+    driver: bridge

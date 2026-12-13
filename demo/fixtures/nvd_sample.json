@@ -1,0 +1,144 @@
+{
+  "vulnerabilities": [
+    {
+      "cve": {
+        "id": "CVE-2024-3094",
+        "published": "2024-03-29T17:15:08.000",
+        "lastModified": "2024-11-21T08:15:10.000",
+        "descriptions": [
+          {
+            "lang": "en",
+            "value": "Malicious code was discovered in the upstream tarballs of xz, starting with version 5.6.0. Through a series of complex obfuscations, the liblzma build process extracts a prebuilt object file from a disguised test file existing in the source code, which is then used to modify specific functions in the liblzma library."
+          }
+        ],
+        "metrics": {
+          "cvssMetricV31": [
+            {
+              "cvssData": {
+                "version": "3.1",
+                "baseScore": 10.0,
+                "baseSeverity": "CRITICAL"
+              }
+            }
+          ]
+        },
+        "references": [
+          { "url": "https://nvd.nist.gov/vuln/detail/CVE-2024-3094" },
+          { "url": "https://www.openwall.com/lists/oss-security/2024/03/29/4" }
+        ]
+      }
+    },
+    {
+      "cve": {
+        "id": "CVE-2021-44228",
+        "published": "2021-12-10T10:15:09.000",
+        "lastModified": "2024-11-21T06:34:20.000",
+        "descriptions": [
+          {
+            "lang": "en",
+            "value": "Apache Log4j2 2.0-beta9 through 2.15.0 (excluding security releases 2.12.2, 2.12.3, and 2.3.1) JNDI features used in configuration, log messages, and parameters do not protect against attacker controlled LDAP and other JNDI related endpoints."
+          }
+        ],
+        "metrics": {
+          "cvssMetricV31": [
+            {
+              "cvssData": {
+                "version": "3.1",
+                "baseScore": 10.0,
+                "baseSeverity": "CRITICAL"
+              }
+            }
+          ]
+        },
+        "references": [
+          { "url": "https://nvd.nist.gov/vuln/detail/CVE-2021-44228" },
+          { "url": "https://logging.apache.org/log4j/2.x/security.html" }
+        ]
+      }
+    },
+    {
+      "cve": {
+        "id": "CVE-2023-44487",
+        "published": "2023-10-10T14:15:10.000",
+        "lastModified": "2024-11-21T08:06:10.000",
+        "descriptions": [
+          {
+            "lang": "en",
+            "value": "The HTTP/2 protocol allows a denial of service (server resource consumption) because request cancellation can reset many streams quickly, as exploited in the wild in August through October 2023 (HTTP/2 Rapid Reset)."
+          }
+        ],
+        "metrics": {
+          "cvssMetricV31": [
+            {
+              "cvssData": {
+                "version": "3.1",
+                "baseScore": 7.5,
+                "baseSeverity": "HIGH"
+              }
+            }
+          ]
+        },
+        "references": [
+          { "url": "https://nvd.nist.gov/vuln/detail/CVE-2023-44487" },
+          { "url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog" }
+        ]
+      }
+    },
+    {
+      "cve": {
+        "id": "CVE-2022-3602",
+        "published": "2022-11-01T17:15:12.000",
+        "lastModified": "2024-11-21T07:36:12.000",
+        "descriptions": [
+          {
+            "lang": "en",
+            "value": "A buffer overrun can be triggered in X.509 certificate verification in OpenSSL 3.0.0 through 3.0.6 during Punycode decoding of email address constraints, leading to potential denial of service or memory corruption."
+          }
+        ],
+        "metrics": {
+          "cvssMetricV31": [
+            {
+              "cvssData": {
+                "version": "3.1",
+                "baseScore": 7.5,
+                "baseSeverity": "HIGH"
+              }
+            }
+          ]
+        },
+        "references": [
+          { "url": "https://nvd.nist.gov/vuln/detail/CVE-2022-3602" },
+          { "url": "https://www.openssl.org/news/secadv/20221101.txt" }
+        ]
+      }
+    },
+    {
+      "cve": {
+        "id": "CVE-2024-21626",
+        "published": "2024-01-31T21:15:08.000",
+        "lastModified": "2024-11-21T08:12:00.000",
+        "descriptions": [
+          {
+            "lang": "en",
+            "value": "runc through 1.1.11 leaked internal file descriptors via WORKDIR /proc/self/fd handling, which could permit container breakout under specific image or exec conditions."
+          }
+        ],
+        "metrics": {
+          "cvssMetricV31": [
+            {
+              "cvssData": {
+                "version": "3.1",
+                "baseScore": 8.6,
+                "baseSeverity": "HIGH"
+              }
+            }
+          ]
+        },
+        "references": [
+          { "url": "https://nvd.nist.gov/vuln/detail/CVE-2024-21626" },
+          { "url": "https://github.com/opencontainers/runc/security/advisories/GHSA-xr7r-f8xq-vfvv" }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,246 @@
+"""Pydantic v2 request and response schemas for VulnScope API."""
+
+from datetime import datetime
+from enum import Enum
+from typing import Any, Dict, List, Optional
+
+from pydantic import BaseModel, ConfigDict, Field, field_validator
+
+
+class SeverityLevel(str, Enum):
+    CRITICAL = "Critical"
+    HIGH = "High"
+    MEDIUM = "Medium"
+    LOW = "Low"
+    INFORMATIONAL = "Informational"
+
+
+class FindingStatus(str, Enum):
+    OPEN = "Open"
+    ACKNOWLEDGED = "Acknowledged"
+    RESOLVED = "Resolved"
+    FALSE_POSITIVE = "False Positive"
+
+
+class AssessmentType(str, Enum):
+    NETWORK = "network"
+    WEB = "web"
+    TLS = "tls"
+
+
+class AssessmentCreateRequest(BaseModel):
+    """Payload to trigger an authorized laboratory assessment."""
+
+    target: str = Field(..., min_length=1, max_length=512, examples=["http://localhost:8081"])
+    assessment_types: List[AssessmentType] = Field(
+        ..., min_length=1, description="Selected assessment modules."
+    )
+    authorization_confirmed: bool = Field(
+        ..., description="Explicit confirmation that target is authorized for testing."
+    )
+    asset_name: Optional[str] = Field(default=None, max_length=255)
+    ports: Optional[List[int]] = Field(
+        default=None,
+        description="Optional subset of authorized TCP ports (max 25 ports).",
+    )
+
+    @field_validator("ports")
+    @classmethod
+    def validate_ports(cls, v: Optional[List[int]]) -> Optional[List[int]]:
+        if v is None:
+            return v
+        if len(v) > 25:
+            raise ValueError("A maximum of 25 ports may be specified per assessment.")
+        for p in v:
+            if not (1 <= p <= 65535):
+                raise ValueError(f"Port {p} is invalid; ports must be between 1 and 65535.")
+        return v
+
+
+class FindingResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    finding_uid: str
+    assessment_id: int
+    asset_id: int
+    asset_target: Optional[str] = None
+    title: str
+    category: str
+    module: str
+    severity: str
+    confidence: str
+    finding_classification: str
+    cvss_score: Optional[float] = None
+    cvss_vector: Optional[str] = None
+    internal_risk_score: float
+    cve_id: Optional[str] = None
+    description: str
+    evidence: str
+    impact: str
+    remediation: str
+    references: List[str]
+    status: str
+    discovered_at: datetime
+
+
+class FindingStatusUpdateRequest(BaseModel):
+    status: FindingStatus
+
+
+class AssessmentResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    asset_id: int
+    target: str
+    assessment_types: List[str]
+    status: str
+    authorization_confirmed: bool
+    started_at: datetime
+    completed_at: Optional[datetime] = None
+    duration_ms: Optional[int] = None
+    summary: Dict[str, Any]
+    error_message: Optional[str] = None
+    findings: List[FindingResponse] = Field(default_factory=list)
+
+
+class AssessmentListItem(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    asset_id: int
+    target: str
+    assessment_types: List[str]
+    status: str
+    started_at: datetime
+    completed_at: Optional[datetime] = None
+    duration_ms: Optional[int] = None
+    summary: Dict[str, Any]
+    findings_count: int = 0
+
+
+class DashboardOverviewResponse(BaseModel):
+    total_assets: int
+    total_assessments: int
+    total_findings: int
+    critical_findings: int
+    high_findings: int
+    medium_findings: int
+    low_findings: int
+    informational_findings: int
+    overall_risk_score: float
+    overall_risk_rating: str
+    severity_distribution: List[Dict[str, Any]]
+    historical_trend: List[Dict[str, Any]]
+    recent_assessments: List[AssessmentListItem]
+    top_issues: List[Dict[str, Any]]
+
+
+class VulnerabilityIntelResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    cve_id: str
+    description: str
+    published_date: Optional[str] = None
+    last_modified_date: Optional[str] = None
+    cvss_score: Optional[float] = None
+    cvss_version: Optional[str] = None
+    severity: str
+    references: List[str]
+    source: str
+    cached_at: Optional[datetime] = None
+
+
+class VulnerabilitySearchResponse(BaseModel):
+    query: str
+    total_results: int
+    source_summary: str
+    notice: str
+    items: List[VulnerabilityIntelResponse]
+
+
+class CloudAssessmentResponse(BaseModel):
+    id: int
+    assessment_id: Optional[int] = None
+    filename: str
+    account_label: str
+    total_checks: int
+    passed_checks: int
+    failed_checks: int
+    findings_summary: Dict[str, Any]
+    created_at: datetime
+    findings: List[FindingResponse] = Field(default_factory=list)
+
+
+class ReportGenerateRequest(BaseModel):
+    assessment_id: Optional[int] = None
+    title: Optional[str] = Field(default=None, max_length=255)
+
+
+class GeneratedReportResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    report_uid: str
+    assessment_id: Optional[int] = None
+    title: str
+    format: str
+    file_size_bytes: int
+    created_at: datetime
+    download_url: str
+
+
+class AssessmentComparisonResponse(BaseModel):
+    baseline: AssessmentListItem
+    current: AssessmentListItem
+    severity_delta: Dict[str, int]
+    new_findings: List[str]
+    resolved_findings: List[str]
+    persisting_findings: List[str]
+
+
+class PassiveAnalyzeRequest(BaseModel):
+    domain: str = Field(..., min_length=3, max_length=255, examples=["google.com"])
+
+
+class PassiveDnsRecord(BaseModel):
+    record_type: str
+    name: str
+    value: str
+    ttl: Optional[int] = None
+
+
+class PassiveCertRecord(BaseModel):
+    common_name: str
+    issuer_name: str
+    not_before: Optional[str] = None
+    not_after: Optional[str] = None
+    san_count: int = 0
+    is_wildcard: bool = False
+
+
+class PassiveObservation(BaseModel):
+    observation_id: str
+    title: str
+    category: str
+    classification: str
+    severity: str
+    summary: str
+    evidence: str
+    recommendation: str
+
+
+class PassiveAnalysisResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    domain: str
+    provenance: str
+    disclaimer: str
+    dns_records: Dict[str, List[PassiveDnsRecord]]
+    certificate_summary: Dict[str, Any]
+    observations: List[PassiveObservation]
+    vulnerability_context: List[VulnerabilityIntelResponse]
+    analyzed_at: datetime
+

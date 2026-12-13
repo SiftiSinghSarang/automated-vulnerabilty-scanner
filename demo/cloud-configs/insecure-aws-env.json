@@ -1,0 +1,104 @@
+{
+  "account_label": "synthetic-insecure-aws-lab",
+  "environment": "demonstration-insecure",
+  "s3_buckets": [
+    {
+      "name": "corp-customer-backups-lab",
+      "acl": "public-read",
+      "public_access_block": {
+        "block_public_acls": false,
+        "ignore_public_acls": false,
+        "block_public_policy": false,
+        "restrict_public_buckets": false
+      },
+      "encryption": {
+        "enabled": false,
+        "algorithm": null
+      },
+      "logging": {
+        "enabled": false
+      },
+      "versioning": "Disabled"
+    },
+    {
+      "name": "app-artifacts-lab",
+      "acl": "private",
+      "public_access_block": {
+        "block_public_acls": true,
+        "ignore_public_acls": false,
+        "block_public_policy": true,
+        "restrict_public_buckets": false
+      },
+      "encryption": {
+        "enabled": true,
+        "algorithm": "AES256"
+      },
+      "logging": {
+        "enabled": false
+      },
+      "versioning": "Disabled"
+    }
+  ],
+  "iam_policies": [
+    {
+      "name": "LegacyDeveloperAdminPolicy",
+      "document": {
+        "Version": "2012-10-17",
+        "Statement": [
+          {
+            "Effect": "Allow",
+            "Action": "*",
+            "Resource": "*"
+          }
+        ]
+      }
+    },
+    {
+      "name": "BroadS3AccessPolicy",
+      "document": {
+        "Version": "2012-10-17",
+        "Statement": [
+          {
+            "Effect": "Allow",
+            "Action": ["s3:*"],
+            "Resource": "*"
+          }
+        ]
+      }
+    }
+  ],
+  "security_groups": [
+    {
+      "group_id": "sg-0a1b2c3d4e5f00001",
+      "name": "insecure-web-and-admin-sg",
+      "ingress": [
+        {
+          "protocol": "tcp",
+          "from_port": 22,
+          "to_port": 22,
+          "cidr_blocks": ["0.0.0.0/0"],
+          "description": "Unrestricted SSH access"
+        },
+        {
+          "protocol": "tcp",
+          "from_port": 5432,
+          "to_port": 5432,
+          "cidr_blocks": ["0.0.0.0/0"],
+          "description": "Unrestricted PostgreSQL access"
+        }
+      ]
+    }
+  ],
+  "cloudtrail": {
+    "enabled": false,
+    "multi_region": false,
+    "log_file_validation": false
+  },
+  "monitoring": {
+    "guardduty_enabled": false
+  },
+  "storage_defaults": {
+    "ebs_encryption_by_default": false,
+    "rds_storage_encrypted": false
+  }
+}

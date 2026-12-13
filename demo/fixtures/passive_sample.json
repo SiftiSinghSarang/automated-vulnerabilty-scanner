@@ -1,0 +1,37 @@
+{
+  "google.com": {
+    "dns_records": {
+      "A": [
+        {"record_type": "A", "name": "google.com", "value": "142.250.190.46", "ttl": 300}
+      ],
+      "AAAA": [
+        {"record_type": "AAAA", "name": "google.com", "value": "2607:f8b0:4005:80b::200e", "ttl": 300}
+      ],
+      "MX": [
+        {"record_type": "MX", "name": "google.com", "value": "10 smtp.google.com.", "ttl": 300}
+      ],
+      "NS": [
+        {"record_type": "NS", "name": "google.com", "value": "ns1.google.com.", "ttl": 21600},
+        {"record_type": "NS", "name": "google.com", "value": "ns2.google.com.", "ttl": 21600}
+      ],
+      "TXT": [
+        {"record_type": "TXT", "name": "google.com", "value": "\"v=spf1 include:_spf.google.com ~all\"", "ttl": 3600}
+      ],
+      "DMARC": [
+        {"record_type": "TXT", "name": "_dmarc.google.com", "value": "\"v=DMARC1; p=reject; rua=mailto:mailauth-reports@google.com\"", "ttl": 3600}
+      ],
+      "CAA": [
+        {"record_type": "CAA", "name": "google.com", "value": "0 issue \"pki.goog\"", "ttl": 86400}
+      ]
+    },
+    "ct_entries": [
+      {
+        "common_name": "*.google.com",
+        "issuer_name": "C=US, O=Google Trust Services, CN=WR2",
+        "not_before": "2026-10-01T00:00:00",
+        "not_after": "2026-12-24T23:59:59",
+        "name_value": "*.google.com\ngoogle.com"
+      }
+    ]
+  }
+}

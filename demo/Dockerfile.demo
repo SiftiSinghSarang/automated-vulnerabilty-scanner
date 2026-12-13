@@ -1,0 +1,17 @@
+FROM python:3.12-slim
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1
+
+WORKDIR /app
+
+RUN pip install --no-cache-dir cryptography==51.0.1
+
+COPY demo/insecure-app /app/insecure-app
+COPY demo/secure-app /app/secure-app
+COPY demo/tls /app/tls
+
+RUN python /app/tls/generate_certs.py && \
+    mkdir -p /app/certs && \
+    cp /app/tls/certs/lab-cert.pem /app/certs/lab-cert.pem && \
+    cp /app/tls/certs/lab-key.pem /app/certs/lab-key.pem
