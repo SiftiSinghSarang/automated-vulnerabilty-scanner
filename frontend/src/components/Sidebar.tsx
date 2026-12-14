@@ -8,6 +8,7 @@ import {
   History,
   LayoutDashboard,
   PlusCircle,
+  Radar,
   ShieldAlert,
   ShieldCheck,
 } from 'lucide-react';
@@ -15,6 +16,7 @@ import {
 export type NavPage =
   | 'overview'
   | 'new-assessment'
+  | 'recon'
   | 'passive'
   | 'findings'
   | 'vulnerabilities'
@@ -32,6 +34,7 @@ interface SidebarProps {
 const NAV_ITEMS: Array<{ id: NavPage; label: string; icon: React.ComponentType<{ className?: string }> }> = [
   { id: 'overview', label: 'Overview Dashboard', icon: LayoutDashboard },
   { id: 'new-assessment', label: 'New Assessment', icon: PlusCircle },
+  { id: 'recon', label: 'Network Recon & Discovery', icon: Radar },
   { id: 'passive', label: 'Passive Website Intel', icon: Globe },
   { id: 'findings', label: 'Security Findings', icon: ShieldAlert },
   { id: 'vulnerabilities', label: 'Vulnerability Intel', icon: Activity },

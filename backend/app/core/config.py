@@ -93,6 +93,10 @@ class Settings(BaseSettings):
     )
     passive_enable_live_apis: bool = Field(default=True, alias="PASSIVE_ENABLE_LIVE_APIS")
 
+    # Nmap Authorized Recon & Passive Subdomain Discovery
+    nmap_timeout_seconds: float = Field(default=30.0, alias="NMAP_TIMEOUT_SECONDS")
+    subdomain_max_verify: int = Field(default=30, alias="SUBDOMAIN_MAX_VERIFY")
+
     @property
     def cors_origins(self) -> List[str]:
         """Parse comma-separated CORS origins."""

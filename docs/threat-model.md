@@ -33,6 +33,7 @@ A security assessment platform itself processes untrusted user inputs (target UR
 | **Information Disclosure** | Server banner or XML/HTML injection inside generated PDF reports (`<script>`, malformed tags in target headers). | Medium | `pdf_generator.py` escapes all dynamic strings with `xml.sax.saxutils.escape()` before passing text to ReportLab `Paragraph` elements. |
 | **Denial of Service** | Rapid repeated assessment triggers or oversized JSON uploads exhaust CPU, memory, or disk. | Medium | Sliding-window per-client rate limiter (`enforce_rate_limit`), strict socket/HTTP timeouts (`2.0s` / `5.0s`), bounded port lists (max 25 ports), and `1 MB` upload size limit (`validate_json_upload`). |
 | **Elevation of Privilege** | Container runs as `root` or exposes services on all host network interfaces unnecessarily. | Medium | Backend Docker container runs as non-root user `vulnscope`; `docker-compose.yml` binds ports to `127.0.0.1` only. |
+| **Tampering** | Command injection or Nmap flag injection via crafted target strings or port parameters in `/api/recon/nmap`. | Critical | Uses `asyncio.create_subprocess_exec` (`shell=False`), passes strictly validated IP via `ipaddress` after `--` end-of-options, enforces Pydantic integer port bounds, and parses XML with `defusedxml`. |
 
 ---
 

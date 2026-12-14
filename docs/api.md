@@ -108,3 +108,18 @@ Accepts `{"domain": "google.com"}`. Rejects IP addresses, `localhost`, and `.loc
 
 ### `GET /api/passive/history?limit=20`
 Lists persisted passive domain analyses ordered newest first.
+
+---
+
+## 9. Network Reconnaissance & Asset Discovery
+### `POST /api/recon/nmap`
+Runs an authorized, injection-safe Nmap (`-sT -sV`) service and version scan on an approved localhost or private lab target (`authorization_confirmed: true` required; public targets blocked with `403`).
+
+### `GET /api/recon/nmap/history?limit=20`
+Lists past Nmap reconnaissance runs.
+
+### `POST /api/recon/subdomains`
+Discovers and deduplicates public subdomains from `crt.sh`, verifies live `A`/`AAAA`/`CNAME` records via Google DoH, and returns a hierarchical `domain_tree` distinguishing `verified_current` from `historical_or_unresolved` entries.
+
+### `GET /api/recon/subdomains/history?limit=20`
+Lists recent passive subdomain discovery runs.

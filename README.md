@@ -42,6 +42,7 @@ VulnScope solves these problems through strict server-side authorization enforce
 | **Module E: Cloud Security Assessment** | Static auditing of synthetic AWS JSON configs (`s3_buckets`, `iam_policies`, `security_groups`, `cloudtrail`, `monitoring`, `storage_defaults`) | Maps findings to Principle of Least Privilege, AWS Well-Architected Security Pillar, and CIS AWS Benchmarks without requiring live AWS credentials |
 | **Module F: Risk Assessment Engine** | Transparent severity classification (`Critical` to `Informational`), confidence weighting, and posture scoring (`0–100`) | Separates **official CVSS v3.x** scores from **internal risk scores** and separates **observed evidence** from **inferred impact** |
 | **Module G: Passive Website Analysis (OSINT)** | Public domain lookup (`google.com`, `github.com`) via Google DNS-over-HTTPS, `crt.sh` Certificate Transparency logs, and contextual NVD feeds | Sends **zero packets to target host**; rejects IPs, `localhost`, `.local`, `.internal`; labels output as `Passive Observation (Not Confirmed Vulnerabilities)` |
+| **Module H: Network Recon & Subdomain Discovery** | Authorized Docker **Nmap** (`-sT -sV`) open/closed/filtered service scanning + passive `crt.sh` & DoH subdomain discovery with interactive domain tree | Prevents command injection (`shell=False`, `--` end-of-options, `defusedxml`), enforces lab-only IP pinning, and distinguishes `Verified Current` vs `Historical / Unresolved` subdomains |
 | **Reporting & Posture Tracking** | Multi-page ReportLab PDF reports, RFC-4180 CSV exports, JSON exports, and side-by-side historical assessment comparisons | Neutralizes CSV formula injection (`CWE-1236`), escapes XML in PDFs, and enforces path-traversal checks on report downloads |
 
 ---
@@ -193,13 +194,13 @@ All automated checks, dependency audits, and live browser tests were executed an
 
 | Verification Check | Command / Scope | Verified Result |
 | :--- | :--- | :--- |
-| **Backend Tests & Coverage** | `cd backend && .venv/bin/pytest -v --cov=app --cov-report=term-missing` | **30 passed, 0 failed** in `1.12s` — **90% statement coverage** (`1937` statements, `199` missed) |
+| **Backend Tests & Coverage** | `cd backend && .venv/bin/pytest -v --cov=app --cov-report=term-missing` | **37 passed, 0 failed** in `1.26s` — **89% statement coverage** (`2364` statements, `264` missed) |
 | **Backend Static Linter** | `cd backend && .venv/bin/ruff check app tests` | **0 errors** (`All checks passed!`) |
 | **Python Dependency Audit** | `backend/.venv/bin/pip-audit -r backend/requirements.txt` | **No known vulnerabilities found** (`0` CVEs across pinned packages) |
 | **Frontend Build & Typecheck** | `npm run build --prefix frontend` (`tsc -b && vite build`) | **Built cleanly** (`2006` modules, `0` errors) |
 | **Frontend Linter** | `npm run lint --prefix frontend` | **0 errors, 0 warnings** |
 | **Frontend Dependency Audit** | `npm audit --prefix frontend` | **0 vulnerabilities** (`found 0 vulnerabilities`) |
-| **Docker & Live 9-Page Browser QA** | `docker compose up --build -d` + live browser walkthrough at `http://127.0.0.1:5173` | All 5 containers running; verified `403` scope guard, `insecure-app` vs `secure-app` vs `demo-tls`, `google.com` passive OSINT, `CVE-2024-3094` NVD lookup, cloud audits, posture comparison, and PDF/CSV/JSON exports |
+| **Docker & Live Browser QA** | `docker compose up --build -d` + live browser walkthrough at `http://127.0.0.1:5173` | All 5 containers running (including **Nmap 7.95** inside `backend`); verified `403` scope guards, `insecure-app` vs `secure-app` vs `demo-tls`, Nmap open/closed/filtered recon, `google.com` passive OSINT & subdomain tree (`11` verified / `19` historical), `CVE-2024-3094`, cloud audits, and PDF/CSV/JSON exports |
 
 A sample PDF report generated from the controlled demonstration environment is included at [reports/samples/vulnscope-sample-report.pdf](reports/samples/vulnscope-sample-report.pdf), and the full QA matrix is in [docs/qa-report.md](docs/qa-report.md).
 
@@ -240,6 +241,7 @@ A sample PDF report generated from the controlled demonstration environment is i
 - [Cloud Security & Least Privilege Guide](docs/cloud-security.md)
 - [REST API Reference](docs/api.md)
 - [Testing Methodology & Coverage](docs/testing.md)
+- [Network Recon & Subdomain Discovery](docs/reconnaissance.md)
 - [QA & Security Review Report](docs/qa-report.md)
 - [Deployment & Operations Guide](docs/deployment.md)
 - [Development Log & Contribution Disclosure](docs/development-log.md)

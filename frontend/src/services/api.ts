@@ -9,7 +9,9 @@ import type {
   Finding,
   FindingStatus,
   GeneratedReport,
+  NmapReconResult,
   PassiveAnalysisResult,
+  SubdomainDiscoveryResult,
   VulnerabilitySearchResult,
 } from '../types';
 
@@ -119,4 +121,22 @@ export const api = {
     }),
 
   listPassiveHistory: () => requestJson<PassiveAnalysisResult[]>('/api/passive/history'),
+
+  runNmapRecon: (payload: { target: string; authorization_confirmed: boolean; ports?: number[] }) =>
+    requestJson<NmapReconResult>('/api/recon/nmap', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    }),
+
+  listNmapHistory: () => requestJson<NmapReconResult[]>('/api/recon/nmap/history'),
+
+  discoverSubdomains: (domain: string) =>
+    requestJson<SubdomainDiscoveryResult>('/api/recon/subdomains', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ domain }),
+    }),
+
+  listSubdomainHistory: () => requestJson<SubdomainDiscoveryResult[]>('/api/recon/subdomains/history'),
 };

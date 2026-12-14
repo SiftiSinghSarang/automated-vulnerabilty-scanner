@@ -7,6 +7,7 @@ import { MethodologyPage } from './pages/MethodologyPage';
 import { NewAssessmentPage } from './pages/NewAssessmentPage';
 import { OverviewPage } from './pages/OverviewPage';
 import { PassiveIntelPage } from './pages/PassiveIntelPage';
+import { ReconPage } from './pages/ReconPage';
 import { ReportsPage } from './pages/ReportsPage';
 import { VulnerabilitiesPage } from './pages/VulnerabilitiesPage';
 import { api } from './services/api';
@@ -35,6 +36,8 @@ export function App() {
         return <OverviewPage onNavigate={setActivePage} />;
       case 'new-assessment':
         return <NewAssessmentPage onNavigate={setActivePage} />;
+      case 'recon':
+        return <ReconPage />;
       case 'passive':
         return <PassiveIntelPage />;
       case 'findings':

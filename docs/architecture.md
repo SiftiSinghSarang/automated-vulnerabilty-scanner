@@ -39,6 +39,7 @@ flowchart LR
         Orch --> ModC["Module C: TLS / X.509 Inspector"]
         Orch --> ModE["Module E: Synthetic AWS Auditor"]
         API --> ModD["Module D: NIST NVD Intel Service"]
+        API --> ModH["Module H: Nmap & Passive Subdomain Recon"]
     end
 
     Risk --> DB[("SQLite Database (SQLAlchemy ORM)")]
