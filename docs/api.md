@@ -76,6 +76,9 @@ Updates finding lifecycle status (`Open`, `Acknowledged`, `Resolved`, `False Pos
 ### `GET /api/vulnerabilities/search?q=CVE-2024-3094&force_refresh=false`
 Searches local SQLite cache, live NIST NVD API v2.0 (with conservative throttling), or bundled demonstration fixtures (`demo/fixtures/nvd_sample.json`), returning explicit `source` provenance (`nvd_live`, `local_cache`, or `demo_fixture`).
 
+### `GET /api/vulnerabilities/match?product=OpenSSL&version=3.0.2`
+Normalizes software product + version strings and returns potential CVE advisory matches tagged with explicit confidence tiers (`Medium` / `Low`), `Potential Vulnerability — Verify Patch Level` status, and distribution backport disclaimers.
+
 ---
 
 ## 6. Cloud Security
@@ -120,3 +123,18 @@ Lists historical AD audit runs or retrieves detailed inventory (Domain Controlle
 
 ### `GET /api/ad/audits/{audit_id}/export?format=json|csv|pdf`
 Exports full AD inventory and security findings in JSON, formula-safe CSV (`CWE-1236`), or multi-page ReportLab PDF format.
+
+---
+
+## 10. Network Reconnaissance & Asset Discovery
+### `POST /api/recon/nmap`
+Runs an authorized, injection-safe Nmap (`-sT -sV`) service and version scan on an approved localhost or private lab target (`authorization_confirmed: true` required; public targets blocked with `403`).
+
+### `GET /api/recon/nmap/history?limit=20`
+Lists past Nmap reconnaissance runs.
+
+### `POST /api/recon/subdomains`
+Discovers and deduplicates public subdomains from `crt.sh`, verifies live `A`/`AAAA`/`CNAME` records via Google DoH, and returns a hierarchical `domain_tree` distinguishing `verified_current` from `historical_or_unresolved` entries.
+
+### `GET /api/recon/subdomains/history?limit=20`
+Lists recent passive subdomain discovery runs.

@@ -1,13 +1,19 @@
 #!/bin/sh
 set -e
 
+: "${AD_LAB_BIND_PASSWORD:?AD_LAB_BIND_PASSWORD must be set in .env or container environment}"
+: "${AD_LAB_ADMIN_PASSWORD:?AD_LAB_ADMIN_PASSWORD must be set in .env or container environment}"
+
 mkdir -p /var/lib/ldap /etc/ldap/slapd.d /var/run/slapd
 chown -R openldap:openldap /var/lib/ldap /etc/ldap/slapd.d /var/run/slapd
 
 if [ ! -f /var/lib/ldap/.seeded ]; then
   rm -rf /etc/ldap/slapd.d/* /var/lib/ldap/*
 
-  cat << 'EOF' > /tmp/init_config.ldif
+  ADMIN_HASH="$(slappasswd -s "$AD_LAB_ADMIN_PASSWORD")"
+  BIND_HASH="$(slappasswd -s "$AD_LAB_BIND_PASSWORD")"
+
+  cat << EOF > /tmp/init_config.ldif
 dn: cn=config
 objectClass: olcGlobal
 cn: config
@@ -35,7 +41,7 @@ objectClass: olcMdbConfig
 olcDatabase: mdb
 olcSuffix: dc=vulnscope,dc=lab
 olcRootDN: cn=admin,dc=vulnscope,dc=lab
-olcRootPW: LabAdminInternalOnly2026!
+olcRootPW: ${ADMIN_HASH}
 olcDbDirectory: /var/lib/ldap
 olcDbIndex: objectClass eq
 olcDbIndex: sAMAccountName eq
@@ -49,9 +55,11 @@ olcAccess: to *
   by * none
 EOF
 
+  sed "s|__AD_LAB_BIND_PASSWORD_HASH__|${BIND_HASH}|g" /etc/ldap/seed.ldif > /tmp/seed_runtime.ldif
+
   slapadd -n 0 -F /etc/ldap/slapd.d -l /tmp/init_config.ldif
-  slapadd -n 1 -F /etc/ldap/slapd.d -l /etc/ldap/seed.ldif
-  rm -f /tmp/init_config.ldif
+  slapadd -n 1 -F /etc/ldap/slapd.d -l /tmp/seed_runtime.ldif
+  rm -f /tmp/init_config.ldif /tmp/seed_runtime.ldif
   chown -R openldap:openldap /var/lib/ldap /etc/ldap/slapd.d
   touch /var/lib/ldap/.seeded
 fi

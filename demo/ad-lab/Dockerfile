@@ -12,6 +12,6 @@ RUN chmod +x /usr/local/bin/entrypoint.sh
 EXPOSE 3389
 
 HEALTHCHECK --interval=10s --timeout=5s --start-period=10s --retries=5 \
-  CMD ldapsearch -x -H ldap://127.0.0.1:3389 -D "cn=svc-vulnscope-ro,ou=ServiceAccounts,dc=vulnscope,dc=lab" -w "LabReadOnlyAudit2026!" -b "dc=vulnscope,dc=lab" "(objectClass=organizationalUnit)" dn > /dev/null || exit 1
+  CMD sh -c 'ldapsearch -x -H ldap://127.0.0.1:3389 -D "${AD_LAB_BIND_DN}" -w "${AD_LAB_BIND_PASSWORD}" -b "dc=vulnscope,dc=lab" "(objectClass=organizationalUnit)" dn > /dev/null' || exit 1
 
 ENTRYPOINT ["/usr/local/bin/entrypoint.sh"]

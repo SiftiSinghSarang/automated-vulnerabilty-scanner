@@ -14,6 +14,7 @@ VulnScope uses a multi-layered automated testing strategy covering unit tests, i
 - **Passive Website Analysis (`backend/tests/test_passive_intel.py`)**: Tests strict public-domain validation (rejecting IPs, `localhost`, `.local`, `.internal`), mocked DoH/CT log parsing, SPF/DMARC/CAA observations, and confirms active endpoints still block public domains like `google.com` with `403`.
 - **Active Directory Auditing (`backend/tests/test_ad_audit.py`)**: Verifies LDAP target authorization & SSRF scope blocking, `userAccountControl` bitmask decoding, synthetic LDIF inventory & vulnerability detection (password policy, Kerberoasting, AS-REP Roasting, unconstrained delegation, SID filtering), mocked read-only `ldap3` binding without password exposure, and JSON/CSV/PDF report exports.
 - **QA & Security Regression (`backend/tests/test_qa_regression.py`)**: Verifies IPv4-mapped IPv6 SSRF rejection (`::ffff:169.254.169.254`), sliding-window rate limiting, CSV formula injection neutralization (`CWE-1236`), malformed cloud Security Group resilience, `422` port validation, `413` upload limits, and `404` edge cases.
+- **Network Recon & Passive Subdomain Discovery (`backend/tests/test_recon.py`)**: Verifies Nmap argv command-injection and flag-injection defenses, `defusedxml` XXE rejection, `open`/`closed`/`filtered` XML parsing, `403` scope enforcement on `/api/recon/nmap`, `crt.sh` subdomain deduplication, hierarchical domain tree construction, and live DNS vs. historical CT separation.
 - **End-to-End API & Reporting (`backend/tests/test_api_integration.py`)**: Exercises FastAPI TestClient against an isolated SQLite DB, testing HTTP `403` scope enforcement, assessment history & comparison, upload validation (`.txt` / malformed JSON rejection), finding status transitions, and valid `%PDF`, CSV, and JSON exports.
 
 ---
@@ -26,8 +27,8 @@ Command:
 ```bash
 backend/.venv/bin/pytest backend/tests -v --cov=backend/app --cov-report=term-missing
 ```
-- **Test Cases**: `38 passed` (`0 failed`, `0 skipped`) in `1.57s`
-- **Total Statement Coverage**: **91%** (`2343` statements, `222` missed)
+- **Test Cases**: `50 passed` (`0 failed`, `0 skipped`) in `2.09s`
+- **Total Statement Coverage**: **91%** (`2865` statements, `262` missed)
   - `app/api/routes/assessments.py`: 100%
   - `app/api/routes/passive.py`: 100%
   - `app/api/routes/vulnerabilities.py`: 100%

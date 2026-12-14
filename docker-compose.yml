@@ -12,9 +12,9 @@ services:
       REPORTS_DIR: /app/data/reports
       ALLOW_PRIVATE_LAB_NETWORKS: "true"
       ALLOWED_LAB_HOSTS: "localhost,127.0.0.1,::1,insecure-app,secure-app,demo-tls,ad-lab-dc,host.docker.internal"
-      AD_LAB_BIND_DN: "cn=svc-vulnscope-ro,ou=ServiceAccounts,dc=vulnscope,dc=lab"
-      AD_LAB_BIND_PASSWORD: "LabReadOnlyAudit2026!"
-      AD_LAB_BASE_DN: "dc=vulnscope,dc=lab"
+      AD_LAB_BIND_DN: "${AD_LAB_BIND_DN:-cn=svc-vulnscope-ro,ou=ServiceAccounts,dc=vulnscope,dc=lab}"
+      AD_LAB_BIND_PASSWORD: "${AD_LAB_BIND_PASSWORD:?Set AD_LAB_BIND_PASSWORD in .env}"
+      AD_LAB_BASE_DN: "${AD_LAB_BASE_DN:-dc=vulnscope,dc=lab}"
       CORS_ORIGINS: "http://localhost:5173,http://127.0.0.1:5173"
     ports:
       - "127.0.0.1:8000:8000"
@@ -97,12 +97,16 @@ services:
       context: .
       dockerfile: demo/ad-lab/Dockerfile
     container_name: vulnscope-ad-lab-dc
+    environment:
+      AD_LAB_BIND_DN: "${AD_LAB_BIND_DN:-cn=svc-vulnscope-ro,ou=ServiceAccounts,dc=vulnscope,dc=lab}"
+      AD_LAB_BIND_PASSWORD: "${AD_LAB_BIND_PASSWORD:?Set AD_LAB_BIND_PASSWORD in .env}"
+      AD_LAB_ADMIN_PASSWORD: "${AD_LAB_ADMIN_PASSWORD:?Set AD_LAB_ADMIN_PASSWORD in .env}"
     ports:
       - "127.0.0.1:3389:3389"
     networks:
       - vulnscope_lab
     healthcheck:
-      test: ["CMD", "ldapsearch", "-x", "-H", "ldap://127.0.0.1:3389", "-D", "cn=svc-vulnscope-ro,ou=ServiceAccounts,dc=vulnscope,dc=lab", "-w", "LabReadOnlyAudit2026!", "-b", "dc=vulnscope,dc=lab", "(objectClass=organizationalUnit)", "dn"]
+      test: ["CMD-SHELL", 'ldapsearch -x -H ldap://127.0.0.1:3389 -D "$${AD_LAB_BIND_DN}" -w "$${AD_LAB_BIND_PASSWORD}" -b "dc=vulnscope,dc=lab" "(objectClass=organizationalUnit)" dn']
       interval: 10s
       timeout: 5s
       retries: 5

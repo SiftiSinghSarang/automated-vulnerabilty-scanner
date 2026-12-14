@@ -3,7 +3,11 @@
 import pytest
 
 from app.core.config import Settings
-from app.core.security import ScopeValidationError, validate_authorized_target
+from app.core.security import (
+    ScopeValidationError,
+    validate_authorized_ldap_target,
+    validate_authorized_target,
+)
 
 
 def test_rejects_missing_authorization_confirmation():
@@ -52,3 +56,18 @@ def test_blocks_dns_resolving_to_public_ip(monkeypatch):
     monkeypatch.setattr("app.core.security.socket.getaddrinfo", fake_getaddrinfo)
     with pytest.raises(ScopeValidationError, match="unauthorized address"):
         validate_authorized_target("http://evil-rebind.local", authorization_confirmed=True, settings=settings)
+
+
+def test_rejects_unauthorized_targets_before_dns_or_network_io(monkeypatch):
+    def fail_if_dns_called(*_args, **_kwargs):
+        raise AssertionError("socket.getaddrinfo must NOT be called for unpermitted hostnames/IPs")
+
+    monkeypatch.setattr("app.core.security.socket.getaddrinfo", fail_if_dns_called)
+    with pytest.raises(ScopeValidationError):
+        validate_authorized_target("https://unauthorized-public.example", authorization_confirmed=True)
+    with pytest.raises(ScopeValidationError):
+        validate_authorized_target("http://8.8.8.8", authorization_confirmed=True)
+    with pytest.raises(ScopeValidationError):
+        validate_authorized_ldap_target("unauthorized-public.example", 389, authorization_confirmed=True)
+    with pytest.raises(ScopeValidationError):
+        validate_authorized_ldap_target("169.254.169.254", 389, authorization_confirmed=True)

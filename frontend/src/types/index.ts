@@ -101,6 +101,30 @@ export interface VulnerabilitySearchResult {
   items: VulnerabilityIntelItem[];
 }
 
+export interface SoftwareCveMatchItem {
+  cve_id: string;
+  severity: SeverityLevel;
+  cvss_score: number | null;
+  cvss_version: string | null;
+  confidence: 'Medium' | 'Low' | string;
+  match_reason: string;
+  verification_status: string;
+  description: string;
+  published_date: string | null;
+  references: string[];
+  source: string;
+}
+
+export interface SoftwareCveMatchResult {
+  product: string;
+  version: string;
+  normalized_query: string;
+  source_summary: string;
+  disclaimer: string;
+  total_matches: number;
+  matches: SoftwareCveMatchItem[];
+}
+
 export interface CloudAssessmentResult {
   id: number;
   assessment_id: number | null;
@@ -332,5 +356,78 @@ export interface AdAuditResult {
   };
   findings: Finding[];
   duration_ms: number;
+  created_at: string;
+}
+
+export interface NmapPortResult {
+  port: number;
+  protocol: string;
+  state: 'open' | 'closed' | 'filtered' | string;
+  reason: string;
+  service: string;
+  product: string;
+  version: string;
+  extrainfo: string;
+  risk_level: SeverityLevel;
+  security_concern: string;
+  remediation: string;
+  cve_candidates?: SoftwareCveMatchItem[];
+}
+
+export interface NmapReconResult {
+  id: number;
+  target: string;
+  resolved_ip: string;
+  authorization_confirmed: boolean;
+  status: string;
+  nmap_version: string | null;
+  ports_scanned: number[];
+  port_results: NmapPortResult[];
+  summary: {
+    total_ports?: number;
+    open_count?: number;
+    closed_count?: number;
+    filtered_count?: number;
+    versions_identified?: number;
+    cve_candidates_count?: number;
+    cve_disclaimer?: string;
+  };
+  duration_ms: number;
+  error_message: string | null;
+  created_at: string;
+}
+
+export interface SubdomainEntry {
+  subdomain: string;
+  status: 'verified_current' | 'historical_or_unresolved' | string;
+  is_wildcard: boolean;
+  dns_a: string[];
+  dns_aaaa: string[];
+  dns_cname: string[];
+  issuers: string[];
+  first_seen: string | null;
+  last_seen: string | null;
+  cert_count: number;
+}
+
+export interface DomainTreeNode {
+  name: string;
+  full_domain: string;
+  status: string;
+  dns_summary: string;
+  children: DomainTreeNode[];
+}
+
+export interface SubdomainDiscoveryResult {
+  id: number;
+  root_domain: string;
+  provenance: string;
+  disclaimer: string;
+  total_ct_entries: number;
+  unique_subdomains: number;
+  verified_count: number;
+  historical_count: number;
+  subdomains: SubdomainEntry[];
+  domain_tree: DomainTreeNode;
   created_at: string;
 }

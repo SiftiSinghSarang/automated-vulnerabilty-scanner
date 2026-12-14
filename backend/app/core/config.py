@@ -101,6 +101,10 @@ class Settings(BaseSettings):
     ad_lab_bind_password: str = Field(default="", alias="AD_LAB_BIND_PASSWORD")
     ad_inactive_days_threshold: int = Field(default=90, alias="AD_INACTIVE_DAYS_THRESHOLD")
 
+    # Nmap Authorized Recon & Passive Subdomain Discovery
+    nmap_timeout_seconds: float = Field(default=30.0, alias="NMAP_TIMEOUT_SECONDS")
+    subdomain_max_verify: int = Field(default=30, alias="SUBDOMAIN_MAX_VERIFY")
+
     @property
     def cors_origins(self) -> List[str]:
         """Parse comma-separated CORS origins."""

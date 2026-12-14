@@ -1,4 +1,4 @@
-# VulnScope — Automated Vulnerability Assessment & Risk Analysis Platform
+# VulnScope v2.0 — Automated Vulnerability Assessment & Risk Analysis Platform
 
 [![Live Demo](https://img.shields.io/badge/Live%20Demo-Render-0EA5E9?style=for-the-badge&logo=render&logoColor=white)](https://vulnscope-demo.onrender.com)
 [![GitHub CI](https://img.shields.io/badge/Branch-main-1E293B?style=for-the-badge&logo=github)](https://github.com/SiftiSinghSarang/automated-vulnerabilty-scanner)
@@ -43,6 +43,7 @@ VulnScope solves these problems through strict server-side authorization enforce
 | **Module F: Risk Assessment Engine** | Transparent severity classification (`Critical` to `Informational`), confidence weighting, and posture scoring (`0–100`) | Separates **official CVSS v3.x** scores from **internal risk scores** and separates **observed evidence** from **inferred impact** |
 | **Module G: Passive Website Analysis (OSINT)** | Public domain lookup (`google.com`, `github.com`) via Google DNS-over-HTTPS, `crt.sh` Certificate Transparency logs, and contextual NVD feeds | Sends **zero packets to target host**; rejects IPs, `localhost`, `.local`, `.internal`; labels output as `Passive Observation (Not Confirmed Vulnerabilities)` |
 | **Module H: Active Directory Auditing** | Authenticated read-only LDAPv3 asset discovery & security auditing in an isolated `vulnscope.lab` AD-compatible OpenLDAP lab (`DCs`, users, groups, nested OUs, GPOs, domain trusts, password policy) | Enforces `validate_authorized_ldap_target()`, `ldap3` `read_only=True` bind (`svc-vulnscope-ro`), ACL blocking `userPassword`, and detects Kerberoasting, AS-REP Roasting, unconstrained delegation & SID filtering gaps |
+| **Module I: Network Recon & Subdomain Discovery** | Authorized Docker **Nmap** (`-sT -sV`) open/closed/filtered service scanning + passive `crt.sh` & DoH subdomain discovery with interactive domain tree | Prevents command injection (`shell=False`, `--` end-of-options, `defusedxml`), enforces lab-only IP pinning, and distinguishes `Verified Current` vs `Historical / Unresolved` subdomains |
 | **Reporting & Posture Tracking** | Multi-page ReportLab PDF reports, RFC-4180 CSV exports, JSON exports, and side-by-side historical assessment comparisons | Neutralizes CSV formula injection (`CWE-1236`), escapes XML in PDFs, and enforces path-traversal checks on report downloads |
 
 ---
@@ -53,7 +54,7 @@ VulnScope solves these problems through strict server-side authorization enforce
 - **Database (`SQLite`, `SQLAlchemy 2.0`)**: Relational persistence with `PRAGMA foreign_keys=ON` across `assets`, `assessments`, `security_findings`, `vulnerability_intel`, `cloud_assessments`, `passive_domain_analyses`, and `generated_reports`.
 - **Network & Crypto (`httpx`, `cryptography 51`, `stdlib ssl`)**: Redirect-safe HTTP auditing, public DoH/CT/NVD integration, and X.509 certificate parsing.
 - **Reporting (`ReportLab`)**: Generates executive PDF reports with cover pages, embedded severity bar charts, prioritized remediation plans, and detailed evidence.
-- **Frontend (`React 18`, `TypeScript`, `Vite`, `Tailwind CSS`, `Recharts`, `Lucide Icons`)**: Responsive 9-page dark cybersecurity dashboard communicating with FastAPI over JSON REST endpoints (`/api/*`) proxied through Nginx (`docker-compose`) or Vite dev server.
+- **Frontend (`React 18`, `TypeScript`, `Vite`, `Tailwind CSS`, `Recharts`, `Lucide Icons`)**: Responsive 11-page dark cybersecurity dashboard (with mobile navigation drawer) communicating with FastAPI over JSON REST endpoints (`/api/*`) proxied through Nginx (`docker-compose`) or Vite dev server.
 - **DevSecOps (`Docker`, `Docker Compose`, `GitHub Actions`)**: Multi-container ARM64-compatible deployment with health checks and CI linting, test coverage, and dependency CVE audits (`pip-audit`, `npm audit`).
 
 ---
@@ -66,7 +67,7 @@ flowchart LR
     Nginx --> API["FastAPI Backend (:8000)"]
 
     subgraph Core["Security & Orchestration Layer"]
-        API --> AuthGuard["Active Scope & SSRF Guard"]
+        API --> AuthGuard["Active Scope & Pre-Connection SSRF Guard"]
         API --> PassiveGuard["Passive Domain Validator"]
         AuthGuard --> Orch["Assessment Orchestrator"]
         Orch --> Risk["Risk Engine (Module F)"]
@@ -75,16 +76,22 @@ flowchart LR
     subgraph Modules["Assessment & Intelligence Modules"]
         Orch --> ModABC["Modules A/B/C (Network, Web, TLS)"]
         Orch --> ModE["Module E (Synthetic AWS Auditor)"]
-        PassiveGuard --> ModG["Module G (Public DoH + CT Logs)"]
-        API --> ModD["Module D (NIST NVD + SQLite Cache)"]
+        AuthGuard --> ModH["Module H (Read-Only AD Auditor)"]
+        AuthGuard --> ModI["Module I (Nmap Recon)"]
+        PassiveGuard --> ModG["Module G + Subdomains (DoH + crt.sh)"]
+        API --> ModD["Module D (NIST NVD + Version CVE Matcher)"]
     end
 
     Risk --> DB[("SQLite Database")]
+    ModH --> Risk
+    ModI <--> ModD
     ModG --> DB
     ModD <--> DB
     API --> Reports["ReportLab PDF / CSV / JSON"]
 
     ModABC -.->|"Loopback / Lab Scope Only"| Lab["Demo Lab (insecure-app, secure-app, demo-tls)"]
+    ModI -.->|"Loopback / Lab Scope Only"| Lab
+    ModH -.->|"Read-Only Bind :3389"| ADLab["Isolated AD Lab (ad-lab-dc / vulnscope.lab)"]
     ModG -.->|"3rd-Party Public OSINT Only"| OSINT["Google DoH / crt.sh"]
     ModD -.->|"Throttled HTTPS"| NVD["NIST NVD API v2.0"]
 ```
@@ -97,9 +104,13 @@ Further diagrams (Execution Workflow, Data Flow, full Database ER Diagram, and T
 
 Captured from the live Docker Compose deployment at `http://127.0.0.1:5173`:
 
-### Overview Dashboard
-Real-time KPIs, severity distribution donut chart, historical risk trend, recent assessment activity, and top recurring issues.
-![Overview Dashboard](screenshots/Screenshot%202026-12-13%20at%2012.08.05%E2%80%AFAM.png)
+### Overview Dashboard (v2.0 Integrated 11-View Platform)
+Real-time KPIs, severity distribution donut chart, historical risk trend, recent assessment activity (including Active Directory LDAP runs & Web/Network checks), and top recurring issues.
+![Overview Dashboard v2.0](screenshots/vulnscope-v2-overview.png)
+
+### Active Directory GPOs & Domain Trust Auditing (v2.0)
+Authenticated read-only LDAPv3 inspection against the isolated `vulnscope.lab` OpenLDAP lab displaying Group Policy Objects and Domain Trust Relationships (`SID Filtering Disabled` risk detection).
+![Active Directory Trusts v2.0](screenshots/vulnscope-v2-ad-trusts.png)
 
 ### Active Laboratory Assessment Results
 Side-by-side verification against `http://insecure-app:8081` identifying unencrypted HTTP, missing CSP/HSTS/`X-Content-Type-Options`/clickjacking headers, verbose banners, and insecure cookie attributes.
@@ -129,8 +140,9 @@ Live CVE research displaying official CVSS v3.1/v2.0 scores, severity tiers, adv
 Compatible with Apple Silicon (`linux/arm64`) and `linux/amd64`.
 
 ```bash
-# 1. Copy environment template
+# 1. Copy environment template and set local AD lab passwords
 cp .env.example .env
+# Edit .env to set AD_LAB_BIND_PASSWORD and AD_LAB_ADMIN_PASSWORD
 
 # 2. Build and start dashboard, backend, and demo lab containers
 docker compose up --build -d
@@ -194,13 +206,13 @@ All automated checks, dependency audits, and live browser tests were executed an
 
 | Verification Check | Command / Scope | Verified Result |
 | :--- | :--- | :--- |
-| **Backend Tests & Coverage** | `backend/.venv/bin/pytest backend/tests -v --cov=backend/app --cov-report=term-missing` | **38 passed, 0 failed** in `1.57s` — **91% statement coverage** (`2343` statements, `222` missed) |
+| **Backend Tests & Coverage** | `backend/.venv/bin/pytest backend/tests -v --cov=backend/app --cov-report=term-missing` | **50 passed, 0 failed** in `2.09s` — **91% statement coverage** (`2865` statements, `262` missed) |
 | **Backend Static Linter** | `backend/.venv/bin/ruff check backend/app backend/tests` | **0 errors** (`All checks passed!`) |
 | **Python Dependency Audit** | `backend/.venv/bin/pip-audit -r backend/requirements.txt` | **No known vulnerabilities found** (`0` CVEs across pinned packages) |
-| **Frontend Build & Typecheck** | `npm run build --prefix frontend` (`tsc -b && vite build`) | **Built cleanly** (`2007` modules, `0` errors) |
+| **Frontend Build & Typecheck** | `npm run build --prefix frontend` (`tsc -b && vite build`) | **Built cleanly** (`2008` modules, `0` errors) |
 | **Frontend Linter** | `npm run lint --prefix frontend` | **0 errors, 0 warnings** |
 | **Frontend Dependency Audit** | `npm audit --prefix frontend` | **0 vulnerabilities** (`found 0 vulnerabilities`) |
-| **Docker & Live 9-Page Browser QA** | `docker compose up --build -d` + live browser walkthrough at `http://127.0.0.1:5173` | All 5 containers running; verified `403` scope guard, `insecure-app` vs `secure-app` vs `demo-tls`, `google.com` passive OSINT, `CVE-2024-3094` NVD lookup, cloud audits, posture comparison, and PDF/CSV/JSON exports |
+| **Docker & Live Browser QA** | `docker compose up --build -d` + live browser walkthrough at `http://127.0.0.1:5173` | All **6** containers running (`ad-lab-dc` healthy with `{SSHA}` env credentials + **Nmap** in `backend`); verified all **11** views, `403` scope guards, Nmap recon, `google.com` passive OSINT & subdomain tree, live read-only AD audit, Software Version Matcher, responsive mobile drawer/history layout, and PDF/CSV/JSON exports |
 
 A sample PDF report generated from the controlled demonstration environment is included at [reports/samples/vulnscope-sample-report.pdf](reports/samples/vulnscope-sample-report.pdf), and the full QA matrix is in [docs/qa-report.md](docs/qa-report.md).
 
@@ -235,6 +247,7 @@ A sample PDF report generated from the controlled demonstration environment is i
 ## 14. Documentation Index
 
 - [System Architecture & Mermaid Diagrams](docs/architecture.md)
+- [Release Changelog (v2.0.0)](CHANGELOG.md)
 - [Active Directory Lab & Security Auditing](docs/active-directory.md)
 - [Passive Reconnaissance vs. Active Assessment](docs/passive-vs-active.md)
 - [STRIDE Threat Model](docs/threat-model.md)
@@ -242,6 +255,7 @@ A sample PDF report generated from the controlled demonstration environment is i
 - [Cloud Security & Least Privilege Guide](docs/cloud-security.md)
 - [REST API Reference](docs/api.md)
 - [Testing Methodology & Coverage](docs/testing.md)
+- [Network Recon & Subdomain Discovery](docs/reconnaissance.md)
 - [QA & Security Review Report](docs/qa-report.md)
 - [Deployment & Operations Guide](docs/deployment.md)
 - [Development Log & Contribution Disclosure](docs/development-log.md)

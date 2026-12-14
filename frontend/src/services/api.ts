@@ -11,7 +11,10 @@ import type {
   Finding,
   FindingStatus,
   GeneratedReport,
+  NmapReconResult,
   PassiveAnalysisResult,
+  SoftwareCveMatchResult,
+  SubdomainDiscoveryResult,
   VulnerabilitySearchResult,
 } from '../types';
 
@@ -84,6 +87,11 @@ export const api = {
       `/api/vulnerabilities/search?q=${encodeURIComponent(q)}&force_refresh=${forceRefresh}`
     ),
 
+  matchSoftwareCves: (product: string, version = '') =>
+    requestJson<SoftwareCveMatchResult>(
+      `/api/vulnerabilities/match?product=${encodeURIComponent(product)}&version=${encodeURIComponent(version)}`
+    ),
+
   assessCloudConfig: async (file: File): Promise<CloudAssessmentResult> => {
     const formData = new FormData();
     formData.append('file', file);
@@ -133,4 +141,22 @@ export const api = {
 
   getAdExportUrl: (auditId: number, format: 'json' | 'csv' | 'pdf') =>
     `${API_BASE}/api/ad/audits/${auditId}/export?format=${format}`,
+
+  runNmapRecon: (payload: { target: string; authorization_confirmed: boolean; ports?: number[] }) =>
+    requestJson<NmapReconResult>('/api/recon/nmap', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    }),
+
+  listNmapHistory: () => requestJson<NmapReconResult[]>('/api/recon/nmap/history'),
+
+  discoverSubdomains: (domain: string) =>
+    requestJson<SubdomainDiscoveryResult>('/api/recon/subdomains', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ domain }),
+    }),
+
+  listSubdomainHistory: () => requestJson<SubdomainDiscoveryResult[]>('/api/recon/subdomains/history'),
 };

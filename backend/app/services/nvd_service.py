@@ -302,3 +302,147 @@ async def search_cves(db: Session, query: str, force_refresh: bool = False) -> D
         "notice": err or f"No CVE records matched '{clean_query}'.",
         "items": [],
     }
+
+
+CVE_BANNER_DISCLAIMER = (
+    "Banner & Keyword Match Only — Potential Vulnerability Requiring Verification: "
+    "Software version strings exposed over the network do not account for OS vendor "
+    "security backports (e.g., Debian/Ubuntu/Alpine patches), non-default build flags, "
+    "or mitigating firewall/runtime configurations. Never classify a candidate CVE as confirmed "
+    "without checking actual package revisions on the target host."
+)
+
+SOFTWARE_PRODUCT_ALIASES: Dict[str, str] = {
+    "basehttpserver": "werkzeug",
+    "basehttp": "werkzeug",
+    "simplehttp": "python",
+    "httpd": "apache",
+    "apache httpd": "apache",
+    "openssh": "openssh",
+    "ssh": "openssh",
+    "openssl": "openssl",
+    "xz": "xz",
+    "liblzma": "xz",
+}
+
+
+def normalize_software_query(product: str, version: str = "") -> Tuple[str, Optional[str]]:
+    """Sanitize a software banner and extract its canonical search keyword + major.minor token."""
+    clean_prod = re.sub(r"[^\w.\-+ ]+", " ", (product or "")).strip()[:80]
+    clean_ver = re.sub(r"[^\w.\-+]+", "", (version or "")).strip()[:40]
+
+    lowered = clean_prod.lower()
+    canonical = next(
+        (alias for key, alias in SOFTWARE_PRODUCT_ALIASES.items() if key in lowered),
+        clean_prod,
+    )
+    ver_match = re.search(r"(\d+\.\d+)", clean_ver)
+    major_minor = ver_match.group(1) if ver_match else None
+    return canonical, major_minor
+
+
+async def match_software_version_cves(
+    db: Session,
+    product: str,
+    version: str = "",
+) -> Dict[str, Any]:
+    """Conservatively match a detected software product/version against CVE intelligence.
+
+    Always labels results as potential advisories with explicit confidence tiers (`Medium` when
+    version token also matches advisory text, `Low` when product-only) and backport disclaimers.
+    """
+    canonical, major_minor = normalize_software_query(product, version)
+    clean_product = (product or "").strip()[:80]
+    clean_version = (version or "").strip()[:40]
+
+    if not canonical:
+        return {
+            "product": clean_product,
+            "version": clean_version,
+            "normalized_query": "",
+            "source_summary": "none",
+            "disclaimer": CVE_BANNER_DISCLAIMER,
+            "total_matches": 0,
+            "matches": [],
+        }
+
+    query_terms = [f"{canonical} {major_minor}"] if major_minor else []
+    query_terms.append(canonical)
+
+    merged_by_cve: Dict[str, Any] = {}
+    primary_source = "demo_fixture"
+    for term in query_terms:
+        search_res = await search_cves(db=db, query=term, force_refresh=False)
+        items = search_res.get("items", [])
+        if items and primary_source == "demo_fixture":
+            primary_source = search_res.get("source_summary", "demo_fixture")
+        for it in items:
+            cid = it.cve_id if hasattr(it, "cve_id") else it["cve_id"]
+            if cid not in merged_by_cve:
+                merged_by_cve[cid] = it
+
+    # Include bundled demonstration fixtures for canonical product/version matching
+    for fx in _load_fixture_matches(canonical):
+        if fx["cve_id"] not in merged_by_cve:
+            merged_by_cve[fx["cve_id"]] = fx
+
+    items = list(merged_by_cve.values())
+
+    matched: List[Dict[str, Any]] = []
+    for item in items:
+        cve_id = item.cve_id if hasattr(item, "cve_id") else item["cve_id"]
+        desc = item.description if hasattr(item, "description") else item["description"]
+        severity = item.severity if hasattr(item, "severity") else item["severity"]
+        cvss_score = item.cvss_score if hasattr(item, "cvss_score") else item.get("cvss_score")
+        cvss_version = item.cvss_version if hasattr(item, "cvss_version") else item.get("cvss_version")
+        pub_date = item.published_date if hasattr(item, "published_date") else item.get("published_date")
+        refs = item.references if hasattr(item, "references") else (item.get("references") or [])
+        source = item.source if hasattr(item, "source") else item.get("source", "demo_fixture")
+
+        desc_lower = (desc or "").lower()
+        exact_ver_hit = bool(clean_version and clean_version.lower() in desc_lower)
+        minor_ver_hit = bool(major_minor and major_minor in desc_lower)
+
+        if exact_ver_hit or minor_ver_hit:
+            confidence = "Medium"
+            reason = (
+                f"Product keyword '{canonical}' and version indicator '{clean_version or major_minor}' "
+                "matched advisory text; verify distribution security backports."
+            )
+        else:
+            confidence = "Low"
+            reason = (
+                f"Product keyword '{canonical}' matched advisory text without confirmed version range match "
+                f"for '{clean_version or 'unspecified'}'; treat as informational context only."
+            )
+
+        matched.append(
+            {
+                "cve_id": cve_id,
+                "severity": severity,
+                "cvss_score": cvss_score,
+                "cvss_version": cvss_version,
+                "confidence": confidence,
+                "match_reason": reason,
+                "verification_status": "Potential Vulnerability — Verify Patch Level",
+                "description": desc,
+                "published_date": pub_date,
+                "references": refs,
+                "source": source,
+            }
+        )
+
+    # Sort Medium confidence first, then highest CVSS descending
+    matched.sort(
+        key=lambda m: (0 if m["confidence"] == "Medium" else 1, -(m["cvss_score"] or 0.0)),
+    )
+
+    return {
+        "product": clean_product,
+        "version": clean_version,
+        "normalized_query": canonical,
+        "source_summary": primary_source,
+        "disclaimer": CVE_BANNER_DISCLAIMER,
+        "total_matches": len(matched),
+        "matches": matched[:10],
+    }

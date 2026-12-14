@@ -77,7 +77,7 @@ cn: svc-vulnscope-ro
 sn: VulnScope Audit
 uid: svc-vulnscope-ro
 sAMAccountName: svc-vulnscope-ro
-userPassword: LabReadOnlyAudit2026!
+userPassword: __AD_LAB_BIND_PASSWORD_HASH__
 userAccountControl: 512
 lastLogonTimestamp: 2026-12-13T00:00:00Z
 pwdLastSet: 2026-11-01T00:00:00Z
