@@ -16,10 +16,10 @@ export const MethodologyPage: React.FC = () => {
           Interactive Static Portfolio Demo vs. Full Platform Architecture
         </div>
         <p className="text-xs text-slate-300 leading-relaxed">
-          This hosted Render deployment runs strictly client-side using simulated security data so
-          reviewers can explore all workflows safely without live network scanning. The full{' '}
-          <strong>Python 3.12 / FastAPI / SQLite / ReportLab / Docker</strong> platform (30 passing
-          automated tests, 90% coverage, 0 dependency CVEs) is available on the{' '}
+          This hosted Render deployment (<strong>VulnScope v2.0 Portfolio Demo</strong>) runs strictly client-side using simulated security data so
+          reviewers can explore all 11 views safely—including simulated Nmap recon, passive subdomain trees, historical CVE matching, Active Directory auditing, and AWS cloud checks—without live network scanning or LDAP connections. The full{' '}
+          <strong>Python 3.12 / FastAPI / SQLite / ReportLab / Nmap / OpenLDAP / Docker</strong> platform (50 passing
+          automated tests, 91% statement coverage, 0 dependency CVEs) is available on the{' '}
           <code className="text-sky-300">main</code> branch on GitHub.
         </p>
         <div className="flex flex-wrap gap-4 text-xs">

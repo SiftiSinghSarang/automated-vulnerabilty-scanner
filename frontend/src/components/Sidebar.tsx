@@ -2,6 +2,7 @@ import React from 'react';
 import {
   Activity,
   BookOpen,
+  Building2,
   Cloud,
   ExternalLink,
   FileText,
@@ -9,6 +10,7 @@ import {
   History,
   LayoutDashboard,
   PlusCircle,
+  Radar,
   ShieldAlert,
   ShieldCheck,
   X,
@@ -17,7 +19,9 @@ import {
 export type NavPage =
   | 'overview'
   | 'new-assessment'
+  | 'recon'
   | 'passive'
+  | 'ad'
   | 'findings'
   | 'vulnerabilities'
   | 'cloud'
@@ -38,7 +42,9 @@ const GITHUB_DOCS_URL = 'https://github.com/SiftiSinghSarang/automated-vulnerabi
 const NAV_ITEMS: Array<{ id: NavPage; label: string; icon: React.ComponentType<{ className?: string }> }> = [
   { id: 'overview', label: 'Overview Dashboard', icon: LayoutDashboard },
   { id: 'new-assessment', label: 'New Assessment', icon: PlusCircle },
+  { id: 'recon', label: 'Network Recon & Discovery', icon: Radar },
   { id: 'passive', label: 'Passive Website Intel', icon: Globe },
+  { id: 'ad', label: 'Active Directory Audit', icon: Building2 },
   { id: 'findings', label: 'Security Findings', icon: ShieldAlert },
   { id: 'vulnerabilities', label: 'Vulnerability Intel', icon: Activity },
   { id: 'cloud', label: 'Cloud Security', icon: Cloud },

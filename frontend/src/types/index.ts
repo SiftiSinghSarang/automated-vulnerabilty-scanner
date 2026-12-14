@@ -101,6 +101,30 @@ export interface VulnerabilitySearchResult {
   items: VulnerabilityIntelItem[];
 }
 
+export interface SoftwareCveMatchItem {
+  cve_id: string;
+  severity: SeverityLevel;
+  cvss_score: number | null;
+  cvss_version: string | null;
+  confidence: 'Medium' | 'Low' | string;
+  match_reason: string;
+  verification_status: string;
+  description: string;
+  published_date: string | null;
+  references: string[];
+  source: string;
+}
+
+export interface SoftwareCveMatchResult {
+  product: string;
+  version: string;
+  normalized_query: string;
+  source_summary: string;
+  disclaimer: string;
+  total_matches: number;
+  matches: SoftwareCveMatchItem[];
+}
+
 export interface CloudAssessmentResult {
   id: number;
   assessment_id: number | null;
@@ -197,4 +221,213 @@ export interface PassiveAnalysisResult {
   observations: PassiveObservation[];
   vulnerability_context: VulnerabilityIntelItem[];
   analyzed_at: string;
+}
+
+export interface AdPasswordPolicy {
+  min_pwd_length: number | null;
+  pwd_history_length: number | null;
+  max_pwd_age_days: number | null;
+  lockout_threshold: number | null;
+}
+
+export interface AdComputerAsset {
+  sam_account_name: string;
+  dns_hostname: string;
+  operating_system: string;
+  os_version: string;
+  is_domain_controller: boolean;
+  fsmo_roles: string[];
+  uac_flags: string[];
+  unconstrained_delegation: boolean;
+  last_logon: string;
+  dn: string;
+}
+
+export interface AdUserAsset {
+  sam_account_name: string;
+  cn: string;
+  title: string;
+  mail: string;
+  enabled: boolean;
+  is_privileged: boolean;
+  is_service_account: boolean;
+  is_inactive: boolean;
+  inactive_days: number | null;
+  admin_count: number;
+  spns: string[];
+  groups: string[];
+  uac_flags: string[];
+  last_logon: string;
+  pwd_last_set: string;
+  dn: string;
+}
+
+export interface AdGroupAsset {
+  name: string;
+  dn: string;
+  privilege_tier: string;
+  admin_count: number;
+  member_count: number;
+  members: string[];
+  description: string;
+}
+
+export interface AdOuItem {
+  name: string;
+  dn: string;
+  description: string;
+}
+
+export interface AdOuTreeNode {
+  name: string;
+  dn: string;
+  description: string;
+  user_count: number;
+  computer_count: number;
+  group_count: number;
+  users: string[];
+  computers: string[];
+  groups: string[];
+  children: AdOuTreeNode[];
+}
+
+export interface AdGpoItem {
+  guid: string;
+  display_name: string;
+  sysvol_path: string;
+  version: number;
+  flags: number;
+  description: string;
+  dn: string;
+}
+
+export interface AdTrustItem {
+  partner: string;
+  direction: string;
+  trust_type: string;
+  attributes: string;
+  description: string;
+  dn: string;
+}
+
+export interface AdAuditRequest {
+  host: string;
+  port: number;
+  base_dn: string;
+  authorization_confirmed: boolean;
+  inactive_days_threshold: number;
+  use_demo_fixture: boolean;
+}
+
+export interface AdAuditResult {
+  id: number;
+  assessment_id: number | null;
+  target_host: string;
+  target_port: number;
+  base_dn: string;
+  provenance: string;
+  authorization_confirmed: boolean;
+  password_policy: AdPasswordPolicy;
+  domain_controllers: AdComputerAsset[];
+  users: AdUserAsset[];
+  computers: AdComputerAsset[];
+  groups: AdGroupAsset[];
+  organizational_units: AdOuItem[];
+  ou_tree: AdOuTreeNode;
+  gpos: AdGpoItem[];
+  trusts: AdTrustItem[];
+  summary: {
+    total_findings?: number;
+    severity_counts?: Record<SeverityLevel, number>;
+    overall_risk_score?: number;
+    overall_risk_rating?: SeverityLevel;
+    ad_counts?: {
+      domain_controllers: number;
+      users: number;
+      computers: number;
+      groups: number;
+      organizational_units: number;
+      gpos: number;
+      trusts: number;
+      privileged_accounts: number;
+      service_accounts: number;
+      inactive_accounts: number;
+    };
+  };
+  findings: Finding[];
+  duration_ms: number;
+  created_at: string;
+}
+
+export interface NmapPortResult {
+  port: number;
+  protocol: string;
+  state: 'open' | 'closed' | 'filtered' | string;
+  reason: string;
+  service: string;
+  product: string;
+  version: string;
+  extrainfo: string;
+  risk_level: SeverityLevel;
+  security_concern: string;
+  remediation: string;
+  cve_candidates?: SoftwareCveMatchItem[];
+}
+
+export interface NmapReconResult {
+  id: number;
+  target: string;
+  resolved_ip: string;
+  authorization_confirmed: boolean;
+  status: string;
+  nmap_version: string | null;
+  ports_scanned: number[];
+  port_results: NmapPortResult[];
+  summary: {
+    total_ports?: number;
+    open_count?: number;
+    closed_count?: number;
+    filtered_count?: number;
+    versions_identified?: number;
+    cve_candidates_count?: number;
+    cve_disclaimer?: string;
+  };
+  duration_ms: number;
+  error_message: string | null;
+  created_at: string;
+}
+
+export interface SubdomainEntry {
+  subdomain: string;
+  status: 'verified_current' | 'historical_or_unresolved' | string;
+  is_wildcard: boolean;
+  dns_a: string[];
+  dns_aaaa: string[];
+  dns_cname: string[];
+  issuers: string[];
+  first_seen: string | null;
+  last_seen: string | null;
+  cert_count: number;
+}
+
+export interface DomainTreeNode {
+  name: string;
+  full_domain: string;
+  status: string;
+  dns_summary: string;
+  children: DomainTreeNode[];
+}
+
+export interface SubdomainDiscoveryResult {
+  id: number;
+  root_domain: string;
+  provenance: string;
+  disclaimer: string;
+  total_ct_entries: number;
+  unique_subdomains: number;
+  verified_count: number;
+  historical_count: number;
+  subdomains: SubdomainEntry[];
+  domain_tree: DomainTreeNode;
+  created_at: string;
 }

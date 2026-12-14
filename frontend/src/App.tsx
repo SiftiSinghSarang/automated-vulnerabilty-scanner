@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { ExternalLink, Info, Menu, ShieldCheck } from 'lucide-react';
 import { Sidebar, type NavPage } from './components/Sidebar';
+import { AdAuditPage } from './pages/AdAuditPage';
 import { CloudSecurityPage } from './pages/CloudSecurityPage';
 import { FindingsPage } from './pages/FindingsPage';
 import { HistoryPage } from './pages/HistoryPage';
@@ -8,6 +9,7 @@ import { MethodologyPage } from './pages/MethodologyPage';
 import { NewAssessmentPage } from './pages/NewAssessmentPage';
 import { OverviewPage } from './pages/OverviewPage';
 import { PassiveIntelPage } from './pages/PassiveIntelPage';
+import { ReconPage } from './pages/ReconPage';
 import { ReportsPage } from './pages/ReportsPage';
 import { VulnerabilitiesPage } from './pages/VulnerabilitiesPage';
 
@@ -24,8 +26,12 @@ export function App() {
         return <OverviewPage onNavigate={setActivePage} />;
       case 'new-assessment':
         return <NewAssessmentPage onNavigate={setActivePage} />;
+      case 'recon':
+        return <ReconPage />;
       case 'passive':
         return <PassiveIntelPage />;
+      case 'ad':
+        return <AdAuditPage />;
       case 'findings':
         return <FindingsPage />;
       case 'vulnerabilities':

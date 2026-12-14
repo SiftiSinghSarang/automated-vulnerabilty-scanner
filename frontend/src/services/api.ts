@@ -1,16 +1,22 @@
 import {
   CLOUD_SAMPLES_META,
+  CVE_BANNER_DISCLAIMER,
+  INITIAL_AD_AUDITS,
   INITIAL_ASSESSMENTS,
   INITIAL_ASSETS,
   INITIAL_CLOUD_ASSESSMENTS,
   INITIAL_FINDINGS,
+  INITIAL_NMAP_RUNS,
   INITIAL_REPORTS,
+  INITIAL_SUBDOMAIN_RUNS,
   INSECURE_AWS_SAMPLE,
   PASSIVE_PRESETS,
   SECURE_AWS_SAMPLE,
   SIMULATED_CVE_DATABASE,
 } from '../data/demoData';
 import type {
+  AdAuditRequest,
+  AdAuditResult,
   AssessmentComparison,
   AssessmentDetail,
   AssessmentListItem,
@@ -21,8 +27,13 @@ import type {
   Finding,
   FindingStatus,
   GeneratedReport,
+  NmapPortResult,
+  NmapReconResult,
   PassiveAnalysisResult,
   SeverityLevel,
+  SoftwareCveMatchItem,
+  SoftwareCveMatchResult,
+  SubdomainDiscoveryResult,
   VulnerabilitySearchResult,
 } from '../types';
 
@@ -49,6 +60,9 @@ let assessmentsStore: AssessmentDetail[] = structuredClone(INITIAL_ASSESSMENTS);
 let cloudStore: CloudAssessmentResult[] = structuredClone(INITIAL_CLOUD_ASSESSMENTS);
 let reportsStore: GeneratedReport[] = structuredClone(INITIAL_REPORTS);
 let passiveStore: PassiveAnalysisResult[] = [structuredClone(PASSIVE_PRESETS['google.com'])];
+let nmapStore: NmapReconResult[] = structuredClone(INITIAL_NMAP_RUNS);
+let subdomainStore: SubdomainDiscoveryResult[] = structuredClone(INITIAL_SUBDOMAIN_RUNS);
+let adAuditsStore: AdAuditResult[] = structuredClone(INITIAL_AD_AUDITS);
 
 let nextId = 1000;
 const uid = (prefix: string) => `VS-${prefix}-${Math.random().toString(16).slice(2, 10).toUpperCase()}`;
@@ -107,6 +121,10 @@ function validateSimulatedLabTarget(rawTarget: string, authConfirmed: boolean): 
     'lab-insecure-app.demo',
     'lab-hardened-app.demo',
     'lab-tls-service.demo',
+    'insecure-app',
+    'secure-app',
+    'demo-tls',
+    'ad-lab-dc',
     'localhost',
     '127.0.0.1',
   ]);
@@ -798,7 +816,8 @@ export const api = {
     return updated;
   },
 
-  searchVulnerabilities: async (q: string): Promise<VulnerabilitySearchResult> => {
+  searchVulnerabilities: async (q: string, _forceRefresh = false): Promise<VulnerabilitySearchResult> => {
+    void _forceRefresh;
     await delay(150);
     const clean = q.trim().toLowerCase();
     const items = clean
@@ -1090,4 +1109,416 @@ export const api = {
   },
 
   listPassiveHistory: async (): Promise<PassiveAnalysisResult[]> => passiveStore,
+
+  matchSoftwareCves: async (product: string, version = ''): Promise<SoftwareCveMatchResult> => {
+    await delay(180);
+    const cleanProd = product.replace(/[^\w.\-+ ]+/g, ' ').trim().slice(0, 80);
+    const cleanVer = version.replace(/[^\w.\-+]+/g, '').trim().slice(0, 40);
+    if (!cleanProd) {
+      throw new Error('Product name cannot be empty.');
+    }
+
+    const aliases: Record<string, string> = {
+      basehttpserver: 'werkzeug',
+      basehttp: 'werkzeug',
+      simplehttp: 'python',
+      httpd: 'apache',
+      'apache httpd': 'apache',
+      openssh: 'openssh',
+      ssh: 'openssh',
+      openssl: 'openssl',
+      xz: 'xz',
+      liblzma: 'xz',
+    };
+    const lowered = cleanProd.toLowerCase();
+    const canonical =
+      Object.entries(aliases).find(([k]) => lowered.includes(k))?.[1] || lowered;
+    const verMatch = cleanVer.match(/(\d+\.\d+)/);
+    const majorMinor = verMatch ? verMatch[1] : null;
+
+    const candidates = SIMULATED_CVE_DATABASE.filter(
+      (c) => c.cve_id.toLowerCase().includes(canonical) || c.description.toLowerCase().includes(canonical)
+    );
+
+    const matches: SoftwareCveMatchItem[] = candidates.map((c) => {
+      const dl = c.description.toLowerCase();
+      const hit = Boolean((cleanVer && dl.includes(cleanVer.toLowerCase())) || (majorMinor && dl.includes(majorMinor)));
+      return {
+        cve_id: c.cve_id,
+        severity: c.severity,
+        cvss_score: c.cvss_score,
+        cvss_version: c.cvss_version,
+        confidence: hit ? 'Medium' : 'Low',
+        match_reason: hit
+          ? `Product keyword '${canonical}' and version indicator '${cleanVer || majorMinor}' matched advisory text; verify distribution security backports.`
+          : `Product keyword '${canonical}' matched advisory text without confirmed version range match for '${cleanVer || 'unspecified'}'; treat as informational context only.`,
+        verification_status: 'Potential Vulnerability — Verify Patch Level',
+        description: c.description,
+        published_date: c.published_date,
+        references: c.references,
+        source: c.source,
+      };
+    });
+
+    matches.sort((a, b) => {
+      const ca = a.confidence === 'Medium' ? 0 : 1;
+      const cb = b.confidence === 'Medium' ? 0 : 1;
+      if (ca !== cb) return ca - cb;
+      return (b.cvss_score ?? 0) - (a.cvss_score ?? 0);
+    });
+
+    return {
+      product: cleanProd,
+      version: cleanVer,
+      normalized_query: canonical,
+      source_summary: 'simulated_demo',
+      disclaimer: CVE_BANNER_DISCLAIMER,
+      total_matches: matches.length,
+      matches: matches.slice(0, 10),
+    };
+  },
+
+  runNmapRecon: async (payload: {
+    target: string;
+    authorization_confirmed: boolean;
+    ports?: number[];
+  }): Promise<NmapReconResult> => {
+    await delay(420);
+    const normalizedUrl = validateSimulatedLabTarget(payload.target, payload.authorization_confirmed);
+    const parsed = new URL(normalizedUrl);
+    const host = parsed.hostname.toLowerCase();
+
+    const defaultPorts = [22, 80, 443, 5432, 8081, 8082, 8444];
+    const ports = (payload.ports && payload.ports.length > 0 ? payload.ports : defaultPorts)
+      .filter((p) => p >= 1 && p <= 65535)
+      .slice(0, 25);
+
+    const openPort = parsed.port ? Number(parsed.port) : host.includes('tls') ? 8444 : 8081;
+    const isSecureOrTls = host.includes('secure') || host.includes('tls') || openPort === 8444;
+    const bannerProd = host.includes('tls') || openPort === 8444 ? 'OpenSSL' : 'Werkzeug';
+    const bannerVer = host.includes('tls') || openPort === 8444 ? '3.0.2' : '3.0.1';
+
+    const matchOut = await api.matchSoftwareCves(bannerProd, bannerVer);
+
+    const portResults: NmapPortResult[] = ports.map((p) => {
+      if (p === openPort || (p === 8081 && host.includes('insecure')) || (p === 8082 && host.includes('secure'))) {
+        return {
+          port: p,
+          protocol: 'tcp',
+          state: 'open',
+          reason: 'syn-ack',
+          service: p === 8444 || p === 443 ? 'https' : 'http',
+          product: bannerProd,
+          version: bannerVer,
+          extrainfo: isSecureOrTls ? 'Simulated TLS 1.3 Lab' : 'Python 3.12 (Simulated Demo Lab)',
+          risk_level: p === 8444 || p === 443 ? 'Informational' : 'Low',
+          security_concern: `${p === 8444 ? 'Encrypted TLS' : 'Plaintext HTTP'} endpoint detected (${bannerProd} ${bannerVer}). Verify patch levels before attributing CVEs.`,
+          remediation:
+            p === 8444
+              ? 'Verify TLS cipher suites, SAN matching, and OpenSSL patch revisions.'
+              : 'Enforce HTTPS, suppress verbose server banners, and verify framework patch revisions.',
+          cve_candidates: matchOut.matches.slice(0, 2),
+        };
+      }
+      if (p === 5432 || p === 8444) {
+        return {
+          port: p,
+          protocol: 'tcp',
+          state: 'filtered',
+          reason: 'no-response',
+          service: p === 5432 ? 'postgresql' : 'https-alt',
+          product: '',
+          version: '',
+          extrainfo: '',
+          risk_level: 'Informational',
+          security_concern: `Port ${p} state is filtered by Docker lab firewall rules.`,
+          remediation: 'Maintain firewall isolation for internal services.',
+          cve_candidates: [],
+        };
+      }
+      return {
+        port: p,
+        protocol: 'tcp',
+        state: 'closed',
+        reason: 'conn-refused',
+        service: p === 22 ? 'ssh' : p === 80 ? 'http' : p === 443 ? 'https' : 'http-alt',
+        product: '',
+        version: '',
+        extrainfo: '',
+        risk_level: 'Informational',
+        security_concern: `Port ${p} is closed (RST received); no listening service exposed.`,
+        remediation: 'No action required.',
+        cve_candidates: [],
+      };
+    });
+
+    const openCnt = portResults.filter((r) => r.state === 'open').length;
+    const closedCnt = portResults.filter((r) => r.state === 'closed').length;
+    const filteredCnt = portResults.filter((r) => r.state === 'filtered').length;
+    const versionsCnt = portResults.filter((r) => r.state === 'open' && (r.product || r.version)).length;
+    const cveCount = portResults.reduce((acc, r) => acc + (r.cve_candidates?.length || 0), 0);
+
+    const run: NmapReconResult = {
+      id: nmapStore.reduce((m, r) => Math.max(m, r.id), 0) + 1,
+      target: normalizedUrl,
+      resolved_ip:
+        host === 'localhost' || host === '127.0.0.1'
+          ? '127.0.0.1 (Simulated Loopback)'
+          : '172.18.0.12 (Simulated Lab Bridge)',
+      authorization_confirmed: true,
+      status: 'completed',
+      nmap_version: '7.95 (Simulated Demo)',
+      ports_scanned: ports,
+      port_results: portResults,
+      summary: {
+        total_ports: portResults.length,
+        open_count: openCnt,
+        closed_count: closedCnt,
+        filtered_count: filteredCnt,
+        versions_identified: versionsCnt,
+        cve_candidates_count: cveCount,
+        cve_disclaimer: cveCount > 0 ? CVE_BANNER_DISCLAIMER : undefined,
+      },
+      duration_ms: 340 + ports.length * 14,
+      error_message: null,
+      created_at: new Date().toISOString(),
+    };
+
+    nmapStore = [run, ...nmapStore];
+    return run;
+  },
+
+  listNmapHistory: async (): Promise<NmapReconResult[]> => nmapStore,
+
+  discoverSubdomains: async (rawDomain: string): Promise<SubdomainDiscoveryResult> => {
+    await delay(380);
+    const rootDomain = validatePassivePublicDomain(rawDomain);
+    const nowIso = new Date().toISOString();
+    const newId = subdomainStore.reduce((m, s) => Math.max(m, s.id), 0) + 1;
+
+    if (rootDomain === 'google.com') {
+      const cloned = { ...structuredClone(INITIAL_SUBDOMAIN_RUNS[0]), id: newId, created_at: nowIso };
+      subdomainStore = [cloned, ...subdomainStore];
+      return cloned;
+    }
+
+    const entries = [
+      {
+        subdomain: rootDomain,
+        status: 'verified_current',
+        is_wildcard: false,
+        dns_a: ['198.51.100.10'],
+        dns_aaaa: [],
+        dns_cname: [],
+        issuers: ["Let's Encrypt E5 (Simulated)"],
+        first_seen: '2026-01-10',
+        last_seen: '2026-12-12',
+        cert_count: 6,
+      },
+      {
+        subdomain: `www.${rootDomain}`,
+        status: 'verified_current',
+        is_wildcard: false,
+        dns_a: ['198.51.100.11'],
+        dns_aaaa: [],
+        dns_cname: [rootDomain],
+        issuers: ["Let's Encrypt E5 (Simulated)"],
+        first_seen: '2026-01-10',
+        last_seen: '2026-12-12',
+        cert_count: 4,
+      },
+      {
+        subdomain: `api.${rootDomain}`,
+        status: 'verified_current',
+        is_wildcard: false,
+        dns_a: ['198.51.100.24'],
+        dns_aaaa: [],
+        dns_cname: [],
+        issuers: ['DigiCert TLS ECC (Simulated)'],
+        first_seen: '2026-03-01',
+        last_seen: '2026-12-11',
+        cert_count: 3,
+      },
+      {
+        subdomain: `staging-legacy.${rootDomain}`,
+        status: 'historical_or_unresolved',
+        is_wildcard: false,
+        dns_a: [],
+        dns_aaaa: [],
+        dns_cname: [],
+        issuers: ['DigiCert Inc (Simulated)'],
+        first_seen: '2022-04-01',
+        last_seen: '2022-07-01',
+        cert_count: 1,
+      },
+      {
+        subdomain: `*.${rootDomain}`,
+        status: 'historical_or_unresolved',
+        is_wildcard: true,
+        dns_a: [],
+        dns_aaaa: [],
+        dns_cname: [],
+        issuers: ["Let's Encrypt E5 (Simulated)"],
+        first_seen: '2025-11-15',
+        last_seen: '2026-12-01',
+        cert_count: 2,
+      },
+    ];
+
+    const result: SubdomainDiscoveryResult = {
+      id: newId,
+      root_domain: rootDomain,
+      provenance: 'simulated_demo',
+      disclaimer: `Simulated Portfolio Demo — Passive Subdomain Discovery: Modeled after crt.sh & DoH for ${rootDomain}. Zero live network probes were sent.`,
+      total_ct_entries: 16,
+      unique_subdomains: entries.length,
+      verified_count: 3,
+      historical_count: 2,
+      subdomains: entries,
+      domain_tree: {
+        name: rootDomain,
+        full_domain: rootDomain,
+        status: 'verified_current',
+        dns_summary: '198.51.100.10',
+        children: entries.slice(1).map((e) => ({
+          name: e.subdomain,
+          full_domain: e.subdomain,
+          status: e.status,
+          dns_summary: e.dns_a[0] || '',
+          children: [],
+        })),
+      },
+      created_at: nowIso,
+    };
+
+    subdomainStore = [result, ...subdomainStore];
+    return result;
+  },
+
+  listSubdomainHistory: async (): Promise<SubdomainDiscoveryResult[]> => subdomainStore,
+
+  runAdAudit: async (payload: AdAuditRequest): Promise<AdAuditResult> => {
+    await delay(350);
+    if (!payload.authorization_confirmed) {
+      throw new Error('Explicit authorization confirmation is required before auditing a directory.');
+    }
+    const cleanHost = (payload.host || '').trim().toLowerCase();
+    const allowedAdHosts = new Set(['ad-lab-dc', 'localhost', '127.0.0.1']);
+    if (!allowedAdHosts.has(cleanHost)) {
+      throw new Error(
+        `Hostname '${cleanHost}' is not in ALLOWED_LAB_HOSTS. VulnScope restricts directory audits strictly to isolated laboratory hosts.`
+      );
+    }
+    if (payload.port < 1 || payload.port > 65535) {
+      throw new Error('Directory port must be between 1 and 65535.');
+    }
+
+    const base = structuredClone(INITIAL_AD_AUDITS[0]);
+    const newId = adAuditsStore.reduce((m, a) => Math.max(m, a.id), 0) + 1;
+    const run: AdAuditResult = {
+      ...base,
+      id: newId,
+      target_host: cleanHost,
+      target_port: payload.port,
+      base_dn: payload.base_dn.trim() || 'dc=vulnscope,dc=lab',
+      provenance: payload.use_demo_fixture ? 'ldif_fixture' : 'ldap_live',
+      duration_ms: 41,
+      created_at: new Date().toISOString(),
+    };
+    adAuditsStore = [run, ...adAuditsStore];
+    return run;
+  },
+
+  listAdAudits: async (): Promise<AdAuditResult[]> => adAuditsStore,
+
+  downloadAdExport: (auditId: number, format: 'json' | 'csv' | 'pdf') => {
+    const run = adAuditsStore.find((a) => a.id === auditId) || adAuditsStore[0];
+    if (!run) return;
+
+    if (format === 'pdf') {
+      const link = document.createElement('a');
+      link.href = 'samples/vulnscope-sample-report.pdf';
+      link.download = `ad-audit-${run.id}-sample.pdf`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      return;
+    }
+
+    if (format === 'csv') {
+      const header = ['asset_type', 'name', 'dn', 'status_or_tier', 'details'].map(csvEscape).join(',');
+      const userRows = run.users.map((u) =>
+        [
+          'User',
+          csvSafe(u.sam_account_name),
+          csvSafe(u.dn),
+          u.enabled ? 'Enabled' : 'Disabled',
+          csvSafe(`priv=${u.is_privileged}, svc=${u.is_service_account}, flags=${u.uac_flags.join('|')}`),
+        ]
+          .map(csvEscape)
+          .join(',')
+      );
+      const compRows = run.computers.map((c) =>
+        [
+          c.is_domain_controller ? 'DomainController' : 'Computer',
+          csvSafe(c.sam_account_name),
+          csvSafe(c.dn),
+          csvSafe(c.operating_system),
+          csvSafe(`dns=${c.dns_hostname}, delegation=${c.unconstrained_delegation}`),
+        ]
+          .map(csvEscape)
+          .join(',')
+      );
+      const findingRows = run.findings.map((f) =>
+        [
+          'Finding',
+          csvSafe(f.title),
+          csvSafe(f.finding_uid),
+          csvSafe(f.severity),
+          csvSafe(f.remediation),
+        ]
+          .map(csvEscape)
+          .join(',')
+      );
+      const csvText = [header, ...userRows, ...compRows, ...findingRows].join('\n');
+      const blob = new Blob([csvText], { type: 'text/csv;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `ad-inventory-${run.id}.csv`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      return;
+    }
+
+    const jsonText = JSON.stringify(
+      {
+        demo_mode: 'Interactive Portfolio Demo — Simulated Active Directory Audit Data',
+        audit_id: run.id,
+        target: `ldap://${run.target_host}:${run.target_port}/${run.base_dn}`,
+        password_policy: run.password_policy,
+        domain_controllers: run.domain_controllers,
+        users: run.users,
+        computers: run.computers,
+        groups: run.groups,
+        organizational_units: run.organizational_units,
+        gpos: run.gpos,
+        trusts: run.trusts,
+        findings: run.findings,
+      },
+      null,
+      2
+    );
+    const blob = new Blob([jsonText], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `ad-audit-${run.id}.json`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  },
 };
