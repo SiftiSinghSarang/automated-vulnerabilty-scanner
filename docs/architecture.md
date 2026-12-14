@@ -13,6 +13,7 @@ VulnScope follows a modular, layered client-server architecture designed to sepa
   - *Module B (`web_scanner.py`)*: HTTP security header, cookie flag, and transport inspection.
   - *Module C (`tls_scanner.py`)*: X.509 certificate and TLS protocol verification via `ssl` and `cryptography`.
   - *Module E (`cloud_scanner.py`)*: Static policy auditor for synthetic AWS JSON configurations.
+  - *Active Directory Auditor (`ad_auditor.py`)*: Authenticated, read-only LDAPv3 asset discovery and security auditing against the isolated `ad-lab-dc` (`vulnscope.lab`) directory lab.
 - **Vulnerability Intelligence (`backend/app/services/nvd_service.py`)**: Queries NIST NVD API v2.0 with local SQLite caching, rate-limit throttling, and offline demo fixture fallback.
 - **Risk Assessment Engine (`backend/app/risk/engine.py`)**: Assigns unique IDs, maps severity tiers, separates official CVSS v3.x scores from internal risk scores, and calculates posture ratings.
 - **Report Generator (`backend/app/reports/pdf_generator.py`)**: Generates multi-page ReportLab PDF reports, CSV exports, and JSON exports.

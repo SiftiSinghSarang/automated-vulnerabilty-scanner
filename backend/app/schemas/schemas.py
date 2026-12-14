@@ -244,3 +244,55 @@ class PassiveAnalysisResponse(BaseModel):
     vulnerability_context: List[VulnerabilityIntelResponse]
     analyzed_at: datetime
 
+
+class AdAuditRequest(BaseModel):
+    """Payload to execute a read-only Active Directory lab audit."""
+
+    host: str = Field(default="ad-lab-dc", min_length=1, max_length=255)
+    port: int = Field(default=3389, ge=1, le=65535)
+    base_dn: str = Field(default="dc=vulnscope,dc=lab", min_length=3, max_length=255)
+    authorization_confirmed: bool = Field(...)
+    inactive_days_threshold: int = Field(default=90, ge=7, le=3650)
+    use_demo_fixture: bool = Field(
+        default=False,
+        description="Fallback to synthetic LDIF fixture if running outside Docker without slapd.",
+    )
+
+
+class AdOuTreeNode(BaseModel):
+    name: str
+    dn: str
+    description: str = ""
+    user_count: int = 0
+    computer_count: int = 0
+    group_count: int = 0
+    users: List[str] = Field(default_factory=list)
+    computers: List[str] = Field(default_factory=list)
+    groups: List[str] = Field(default_factory=list)
+    children: List["AdOuTreeNode"] = Field(default_factory=list)
+
+
+class AdAuditResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    assessment_id: Optional[int] = None
+    target_host: str
+    target_port: int
+    base_dn: str
+    provenance: str
+    authorization_confirmed: bool
+    password_policy: Dict[str, Any]
+    domain_controllers: List[Dict[str, Any]]
+    users: List[Dict[str, Any]]
+    computers: List[Dict[str, Any]]
+    groups: List[Dict[str, Any]]
+    organizational_units: List[Dict[str, Any]]
+    ou_tree: AdOuTreeNode
+    gpos: List[Dict[str, Any]]
+    trusts: List[Dict[str, Any]]
+    summary: Dict[str, Any]
+    findings: List[FindingResponse] = Field(default_factory=list)
+    duration_ms: int
+    created_at: datetime
+

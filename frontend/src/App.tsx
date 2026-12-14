@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Sidebar, type NavPage } from './components/Sidebar';
+import { AdAuditPage } from './pages/AdAuditPage';
 import { CloudSecurityPage } from './pages/CloudSecurityPage';
 import { FindingsPage } from './pages/FindingsPage';
 import { HistoryPage } from './pages/HistoryPage';
@@ -37,6 +38,8 @@ export function App() {
         return <NewAssessmentPage onNavigate={setActivePage} />;
       case 'passive':
         return <PassiveIntelPage />;
+      case 'ad':
+        return <AdAuditPage />;
       case 'findings':
         return <FindingsPage />;
       case 'vulnerabilities':

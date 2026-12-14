@@ -11,7 +11,10 @@ services:
       DATABASE_URL: sqlite:////app/data/vulnscope.db
       REPORTS_DIR: /app/data/reports
       ALLOW_PRIVATE_LAB_NETWORKS: "true"
-      ALLOWED_LAB_HOSTS: "localhost,127.0.0.1,::1,insecure-app,secure-app,demo-tls,host.docker.internal"
+      ALLOWED_LAB_HOSTS: "localhost,127.0.0.1,::1,insecure-app,secure-app,demo-tls,ad-lab-dc,host.docker.internal"
+      AD_LAB_BIND_DN: "cn=svc-vulnscope-ro,ou=ServiceAccounts,dc=vulnscope,dc=lab"
+      AD_LAB_BIND_PASSWORD: "LabReadOnlyAudit2026!"
+      AD_LAB_BASE_DN: "dc=vulnscope,dc=lab"
       CORS_ORIGINS: "http://localhost:5173,http://127.0.0.1:5173"
     ports:
       - "127.0.0.1:8000:8000"
@@ -87,6 +90,22 @@ services:
       - "127.0.0.1:8444:8444"
     networks:
       - vulnscope_lab
+    restart: unless-stopped
+
+  ad-lab-dc:
+    build:
+      context: .
+      dockerfile: demo/ad-lab/Dockerfile
+    container_name: vulnscope-ad-lab-dc
+    ports:
+      - "127.0.0.1:3389:3389"
+    networks:
+      - vulnscope_lab
+    healthcheck:
+      test: ["CMD", "ldapsearch", "-x", "-H", "ldap://127.0.0.1:3389", "-D", "cn=svc-vulnscope-ro,ou=ServiceAccounts,dc=vulnscope,dc=lab", "-w", "LabReadOnlyAudit2026!", "-b", "dc=vulnscope,dc=lab", "(objectClass=organizationalUnit)", "dn"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
     restart: unless-stopped
 
 volumes:

@@ -1,4 +1,6 @@
 import type {
+  AdAuditRequest,
+  AdAuditResult,
   AssessmentComparison,
   AssessmentDetail,
   AssessmentListItem,
@@ -119,4 +121,16 @@ export const api = {
     }),
 
   listPassiveHistory: () => requestJson<PassiveAnalysisResult[]>('/api/passive/history'),
+
+  runAdAudit: (payload: AdAuditRequest) =>
+    requestJson<AdAuditResult>('/api/ad/audit', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    }),
+
+  listAdAudits: () => requestJson<AdAuditResult[]>('/api/ad/audits'),
+
+  getAdExportUrl: (auditId: number, format: 'json' | 'csv' | 'pdf') =>
+    `${API_BASE}/api/ad/audits/${auditId}/export?format=${format}`,
 };

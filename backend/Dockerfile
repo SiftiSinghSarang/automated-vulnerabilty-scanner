@@ -14,6 +14,7 @@ RUN pip install --no-cache-dir --upgrade pip && \
 COPY backend/app /app/app
 COPY demo/fixtures /app/demo/fixtures
 COPY demo/cloud-configs /app/demo/cloud-configs
+COPY demo/ad-lab/seed.ldif /app/demo/ad-lab/seed.ldif
 
 RUN mkdir -p /app/data/reports && chown -R vulnscope:vulnscope /app
 

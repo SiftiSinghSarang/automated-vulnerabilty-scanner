@@ -108,3 +108,15 @@ Accepts `{"domain": "google.com"}`. Rejects IP addresses, `localhost`, and `.loc
 
 ### `GET /api/passive/history?limit=20`
 Lists persisted passive domain analyses ordered newest first.
+
+---
+
+## 9. Active Directory Asset Discovery & Security Auditing
+### `POST /api/ad/audit`
+Executes an authenticated read-only LDAPv3 (`read_only=True`) discovery and security audit against an authorized laboratory directory (`ad-lab-dc:3389` or loopback), enforcing `authorization_confirmed: true` and `validate_authorized_ldap_target()`.
+
+### `GET /api/ad/audits` and `GET /api/ad/audits/{audit_id}`
+Lists historical AD audit runs or retrieves detailed inventory (Domain Controllers, Users, Computers, Groups, OU Tree, GPOs, Trusts, Password Policy) and classified findings.
+
+### `GET /api/ad/audits/{audit_id}/export?format=json|csv|pdf`
+Exports full AD inventory and security findings in JSON, formula-safe CSV (`CWE-1236`), or multi-page ReportLab PDF format.

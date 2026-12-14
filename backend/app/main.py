@@ -7,6 +7,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from app.api.routes import (
+    ad,
     assessments,
     cloud,
     dashboard,
@@ -70,3 +71,4 @@ app.include_router(vulnerabilities.router)
 app.include_router(cloud.router)
 app.include_router(reports.router)
 app.include_router(passive.router)
+app.include_router(ad.router)

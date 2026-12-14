@@ -178,3 +178,31 @@ class PassiveDomainAnalysis(Base):
     observations: Mapped[List[Dict[str, Any]]] = mapped_column(JSON, default=list)
     vulnerability_context: Mapped[List[Dict[str, Any]]] = mapped_column(JSON, default=list)
     analyzed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class AdAuditRun(Base):
+    """Stores authenticated read-only Active Directory asset discovery and audit runs."""
+
+    __tablename__ = "ad_audit_runs"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    assessment_id: Mapped[Optional[int]] = mapped_column(
+        ForeignKey("assessments.id", ondelete="SET NULL"), nullable=True
+    )
+    target_host: Mapped[str] = mapped_column(String(255), nullable=False)
+    target_port: Mapped[int] = mapped_column(Integer, default=3389)
+    base_dn: Mapped[str] = mapped_column(String(255), nullable=False)
+    provenance: Mapped[str] = mapped_column(String(64), default="ldap_live")
+    authorization_confirmed: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    password_policy: Mapped[Dict[str, Any]] = mapped_column(JSON, default=dict)
+    domain_controllers: Mapped[List[Dict[str, Any]]] = mapped_column(JSON, default=list)
+    users: Mapped[List[Dict[str, Any]]] = mapped_column(JSON, default=list)
+    computers: Mapped[List[Dict[str, Any]]] = mapped_column(JSON, default=list)
+    groups: Mapped[List[Dict[str, Any]]] = mapped_column(JSON, default=list)
+    organizational_units: Mapped[List[Dict[str, Any]]] = mapped_column(JSON, default=list)
+    ou_tree: Mapped[Dict[str, Any]] = mapped_column(JSON, default=dict)
+    gpos: Mapped[List[Dict[str, Any]]] = mapped_column(JSON, default=list)
+    trusts: Mapped[List[Dict[str, Any]]] = mapped_column(JSON, default=list)
+    summary: Mapped[Dict[str, Any]] = mapped_column(JSON, default=dict)
+    duration_ms: Mapped[int] = mapped_column(Integer, default=0)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)

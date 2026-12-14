@@ -1,0 +1,348 @@
+# Synthetic Active Directory-Compatible Lab Directory (dc=vulnscope,dc=lab)
+# Used exclusively for controlled laboratory testing. Never contains real employee data.
+
+dn: dc=vulnscope,dc=lab
+objectClass: top
+objectClass: dcObject
+objectClass: organization
+objectClass: vulnDomainPolicy
+o: VulnScope Security Lab
+dc: vulnscope
+minPwdLength: 8
+pwdHistoryLength: 5
+maxPwdAgeDays: 0
+lockoutThreshold: 0
+
+# Organizational Units
+dn: ou=Domain Controllers,dc=vulnscope,dc=lab
+objectClass: organizationalUnit
+ou: Domain Controllers
+description: Active Directory Domain Controllers
+
+dn: ou=CorpUsers,dc=vulnscope,dc=lab
+objectClass: organizationalUnit
+ou: CorpUsers
+description: Corporate User Accounts
+
+dn: ou=Engineering,ou=CorpUsers,dc=vulnscope,dc=lab
+objectClass: organizationalUnit
+ou: Engineering
+description: Software & Cloud Engineering
+
+dn: ou=Finance,ou=CorpUsers,dc=vulnscope,dc=lab
+objectClass: organizationalUnit
+ou: Finance
+description: Finance & Accounting
+
+dn: ou=ServiceAccounts,dc=vulnscope,dc=lab
+objectClass: organizationalUnit
+ou: ServiceAccounts
+description: Application and Read-Only Audit Service Accounts
+
+dn: ou=PrivilegedAccounts,dc=vulnscope,dc=lab
+objectClass: organizationalUnit
+ou: PrivilegedAccounts
+description: Tier-0 Administrative Accounts
+
+dn: ou=Servers,dc=vulnscope,dc=lab
+objectClass: organizationalUnit
+ou: Servers
+description: Application & Infrastructure Servers
+
+dn: ou=Workstations,dc=vulnscope,dc=lab
+objectClass: organizationalUnit
+ou: Workstations
+description: Managed Corporate Endpoints
+
+dn: ou=SecurityGroups,dc=vulnscope,dc=lab
+objectClass: organizationalUnit
+ou: SecurityGroups
+description: AD Security Groups
+
+dn: ou=Policies,dc=vulnscope,dc=lab
+objectClass: organizationalUnit
+ou: Policies
+description: Group Policy Containers (CN=Policies,CN=System equivalent)
+
+dn: ou=Trusts,dc=vulnscope,dc=lab
+objectClass: organizationalUnit
+ou: Trusts
+description: Domain Trust Relationships
+
+# Read-Only Least-Privilege Bind Account for VulnScope Auditor
+dn: cn=svc-vulnscope-ro,ou=ServiceAccounts,dc=vulnscope,dc=lab
+objectClass: inetOrgPerson
+objectClass: vulnAdUser
+cn: svc-vulnscope-ro
+sn: VulnScope Audit
+uid: svc-vulnscope-ro
+sAMAccountName: svc-vulnscope-ro
+userPassword: LabReadOnlyAudit2026!
+userAccountControl: 512
+lastLogonTimestamp: 2026-12-13T00:00:00Z
+pwdLastSet: 2026-11-01T00:00:00Z
+title: Read-Only Directory Auditor
+description: Least-privilege read-only LDAP bind account for VulnScope
+
+# Tier-0 Administrative Accounts
+dn: cn=adm-jdoe,ou=PrivilegedAccounts,dc=vulnscope,dc=lab
+objectClass: inetOrgPerson
+objectClass: vulnAdUser
+cn: adm-jdoe
+sn: Doe
+uid: adm-jdoe
+sAMAccountName: adm-jdoe
+userAccountControl: 512
+adminCount: 1
+lastLogonTimestamp: 2026-12-12T18:00:00Z
+pwdLastSet: 2026-10-15T12:00:00Z
+adMemberOf: cn=Domain Admins,ou=SecurityGroups,dc=vulnscope,dc=lab
+title: Tier-0 Domain Administrator
+
+dn: cn=adm-legacy,ou=PrivilegedAccounts,dc=vulnscope,dc=lab
+objectClass: inetOrgPerson
+objectClass: vulnAdUser
+cn: adm-legacy
+sn: LegacyAdmin
+uid: adm-legacy
+sAMAccountName: adm-legacy
+userAccountControl: 66048
+adminCount: 1
+lastLogonTimestamp: 2026-06-01T10:00:00Z
+pwdLastSet: 2024-05-10T09:00:00Z
+adMemberOf: cn=Domain Admins,ou=SecurityGroups,dc=vulnscope,dc=lab
+adMemberOf: cn=Enterprise Admins,ou=SecurityGroups,dc=vulnscope,dc=lab
+title: Legacy Domain Admin (Non-Expiring + Inactive)
+
+# Service Accounts (Demonstrating Kerberoasting, AS-REP Roasting, & Over-Privilege)
+dn: cn=svc-backup,ou=ServiceAccounts,dc=vulnscope,dc=lab
+objectClass: inetOrgPerson
+objectClass: vulnAdUser
+cn: svc-backup
+sn: BackupService
+uid: svc-backup
+sAMAccountName: svc-backup
+userAccountControl: 66048
+adminCount: 1
+servicePrincipalName: backup/dc01.vulnscope.lab
+lastLogonTimestamp: 2026-12-10T03:00:00Z
+pwdLastSet: 2025-01-15T00:00:00Z
+adMemberOf: cn=Domain Admins,ou=SecurityGroups,dc=vulnscope,dc=lab
+adMemberOf: cn=Backup Operators,ou=SecurityGroups,dc=vulnscope,dc=lab
+title: Backup Service Account (Over-Privileged + Kerberoastable)
+
+dn: cn=svc-web-app,ou=ServiceAccounts,dc=vulnscope,dc=lab
+objectClass: inetOrgPerson
+objectClass: vulnAdUser
+cn: svc-web-app
+sn: WebService
+uid: svc-web-app
+sAMAccountName: svc-web-app
+userAccountControl: 4260352
+servicePrincipalName: HTTP/app-srv-01.vulnscope.lab
+lastLogonTimestamp: 2026-12-11T14:00:00Z
+pwdLastSet: 2025-03-20T00:00:00Z
+title: Web Service Account (AS-REP Roastable + SPN)
+
+# Standard Corporate Users
+dn: cn=alice.chen,ou=Engineering,ou=CorpUsers,dc=vulnscope,dc=lab
+objectClass: inetOrgPerson
+objectClass: vulnAdUser
+cn: alice.chen
+sn: Chen
+uid: alice.chen
+sAMAccountName: alice.chen
+mail: alice.chen@vulnscope.lab
+userAccountControl: 512
+lastLogonTimestamp: 2026-12-13T08:30:00Z
+pwdLastSet: 2026-11-20T09:00:00Z
+adMemberOf: cn=Engineering Staff,ou=SecurityGroups,dc=vulnscope,dc=lab
+adMemberOf: cn=VPN Users,ou=SecurityGroups,dc=vulnscope,dc=lab
+title: Senior Cloud Engineer
+
+dn: cn=bob.patel,ou=Finance,ou=CorpUsers,dc=vulnscope,dc=lab
+objectClass: inetOrgPerson
+objectClass: vulnAdUser
+cn: bob.patel
+sn: Patel
+uid: bob.patel
+sAMAccountName: bob.patel
+mail: bob.patel@vulnscope.lab
+userAccountControl: 512
+lastLogonTimestamp: 2026-07-01T11:00:00Z
+pwdLastSet: 2026-06-15T11:00:00Z
+adMemberOf: cn=VPN Users,ou=SecurityGroups,dc=vulnscope,dc=lab
+title: Financial Analyst (Inactive > 90 Days)
+
+dn: cn=carol.former,ou=Finance,ou=CorpUsers,dc=vulnscope,dc=lab
+objectClass: inetOrgPerson
+objectClass: vulnAdUser
+cn: carol.former
+sn: Former
+uid: carol.former
+sAMAccountName: carol.former
+userAccountControl: 514
+lastLogonTimestamp: 2025-11-12T16:00:00Z
+pwdLastSet: 2025-09-01T00:00:00Z
+title: Former Contractor (Disabled)
+
+dn: cn=dev-kiosk,ou=Engineering,ou=CorpUsers,dc=vulnscope,dc=lab
+objectClass: inetOrgPerson
+objectClass: vulnAdUser
+cn: dev-kiosk
+sn: Kiosk
+uid: dev-kiosk
+sAMAccountName: dev-kiosk
+userAccountControl: 544
+lastLogonTimestamp: 2026-12-01T09:00:00Z
+pwdLastSet: 2026-01-10T00:00:00Z
+title: Lab Kiosk Account (PASSWD_NOTREQD Flag)
+
+# Domain Controllers & Computers
+dn: cn=DC01-LAB,ou=Domain Controllers,dc=vulnscope,dc=lab
+objectClass: device
+objectClass: vulnAdComputer
+cn: DC01-LAB
+sAMAccountName: DC01-LAB$
+dNSHostName: dc01.vulnscope.lab
+operatingSystem: Windows Server 2022 Standard (Simulated)
+operatingSystemVersion: 10.0 (20348)
+userAccountControl: 532480
+lastLogonTimestamp: 2026-12-13T09:00:00Z
+fsmoRoles: PDC Emulator
+fsmoRoles: RID Master
+fsmoRoles: Schema Master
+
+dn: cn=DC02-LAB,ou=Domain Controllers,dc=vulnscope,dc=lab
+objectClass: device
+objectClass: vulnAdComputer
+cn: DC02-LAB
+sAMAccountName: DC02-LAB$
+dNSHostName: dc02.vulnscope.lab
+operatingSystem: Windows Server 2022 Standard (Simulated)
+operatingSystemVersion: 10.0 (20348)
+userAccountControl: 532480
+lastLogonTimestamp: 2026-12-13T08:45:00Z
+fsmoRoles: Global Catalog
+
+dn: cn=APP-SRV-01,ou=Servers,dc=vulnscope,dc=lab
+objectClass: device
+objectClass: vulnAdComputer
+cn: APP-SRV-01
+sAMAccountName: APP-SRV-01$
+dNSHostName: app-srv-01.vulnscope.lab
+operatingSystem: Windows Server 2019 Datacenter (Simulated)
+operatingSystemVersion: 10.0 (17763)
+userAccountControl: 528384
+lastLogonTimestamp: 2026-12-12T22:00:00Z
+description: Application Server with Unconstrained Delegation Enabled
+
+dn: cn=WKS-ENG-014,ou=Workstations,dc=vulnscope,dc=lab
+objectClass: device
+objectClass: vulnAdComputer
+cn: WKS-ENG-014
+sAMAccountName: WKS-ENG-014$
+dNSHostName: wks-eng-014.vulnscope.lab
+operatingSystem: Windows 11 Enterprise (Simulated)
+operatingSystemVersion: 10.0 (22631)
+userAccountControl: 4096
+lastLogonTimestamp: 2026-12-13T08:20:00Z
+
+# Security Groups
+dn: cn=Domain Admins,ou=SecurityGroups,dc=vulnscope,dc=lab
+objectClass: groupOfNames
+objectClass: vulnAdGroup
+cn: Domain Admins
+sAMAccountName: Domain Admins
+adminCount: 1
+privilegeTier: Tier 0
+description: Designated administrators of the domain
+member: cn=adm-jdoe,ou=PrivilegedAccounts,dc=vulnscope,dc=lab
+member: cn=adm-legacy,ou=PrivilegedAccounts,dc=vulnscope,dc=lab
+member: cn=svc-backup,ou=ServiceAccounts,dc=vulnscope,dc=lab
+
+dn: cn=Enterprise Admins,ou=SecurityGroups,dc=vulnscope,dc=lab
+objectClass: groupOfNames
+objectClass: vulnAdGroup
+cn: Enterprise Admins
+sAMAccountName: Enterprise Admins
+adminCount: 1
+privilegeTier: Tier 0
+description: Designated administrators of the forest
+member: cn=adm-legacy,ou=PrivilegedAccounts,dc=vulnscope,dc=lab
+
+dn: cn=Backup Operators,ou=SecurityGroups,dc=vulnscope,dc=lab
+objectClass: groupOfNames
+objectClass: vulnAdGroup
+cn: Backup Operators
+sAMAccountName: Backup Operators
+adminCount: 1
+privilegeTier: Tier 1
+description: Operators permitted to backup and restore domain controllers
+member: cn=svc-backup,ou=ServiceAccounts,dc=vulnscope,dc=lab
+
+dn: cn=Engineering Staff,ou=SecurityGroups,dc=vulnscope,dc=lab
+objectClass: groupOfNames
+objectClass: vulnAdGroup
+cn: Engineering Staff
+sAMAccountName: Engineering Staff
+privilegeTier: Standard
+description: Engineering department security group
+member: cn=alice.chen,ou=Engineering,ou=CorpUsers,dc=vulnscope,dc=lab
+
+dn: cn=VPN Users,ou=SecurityGroups,dc=vulnscope,dc=lab
+objectClass: groupOfNames
+objectClass: vulnAdGroup
+cn: VPN Users
+sAMAccountName: VPN Users
+privilegeTier: Standard
+description: Remote VPN access group
+member: cn=alice.chen,ou=Engineering,ou=CorpUsers,dc=vulnscope,dc=lab
+member: cn=bob.patel,ou=Finance,ou=CorpUsers,dc=vulnscope,dc=lab
+
+# Group Policy Objects
+dn: cn={31B2F340-016D-11D2-945F-00C04FB984F9},ou=Policies,dc=vulnscope,dc=lab
+objectClass: vulnAdGpo
+cn: {31B2F340-016D-11D2-945F-00C04FB984F9}
+displayName: Default Domain Policy
+gPCFileSysPath: \\vulnscope.lab\SysVol\vulnscope.lab\Policies\{31B2F340-016D-11D2-945F-00C04FB984F9}
+gpoVersionNumber: 14
+gpoFlags: 0
+description: Linked at dc=vulnscope,dc=lab (Enforces domain password & Kerberos policy)
+
+dn: cn={6AC1786C-016F-11D2-945F-00C04FB984F9},ou=Policies,dc=vulnscope,dc=lab
+objectClass: vulnAdGpo
+cn: {6AC1786C-016F-11D2-945F-00C04FB984F9}
+displayName: Default Domain Controllers Policy
+gPCFileSysPath: \\vulnscope.lab\SysVol\vulnscope.lab\Policies\{6AC1786C-016F-11D2-945F-00C04FB984F9}
+gpoVersionNumber: 8
+gpoFlags: 0
+description: Linked at OU=Domain Controllers (Audit Policy & User Rights Assignment)
+
+dn: cn={A9D44C12-901E-42A1-8B10-1234567890AB},ou=Policies,dc=vulnscope,dc=lab
+objectClass: vulnAdGpo
+cn: {A9D44C12-901E-42A1-8B10-1234567890AB}
+displayName: Workstation Hardening & Firewall Baseline
+gPCFileSysPath: \\vulnscope.lab\SysVol\vulnscope.lab\Policies\{A9D44C12-901E-42A1-8B10-1234567890AB}
+gpoVersionNumber: 4
+gpoFlags: 0
+description: Linked at OU=Workstations (Defender Firewall & Credential Guard)
+
+# Domain Trusts
+dn: cn=partner-dev.lab,ou=Trusts,dc=vulnscope,dc=lab
+objectClass: vulnAdTrust
+cn: partner-dev.lab
+trustPartner: partner-dev.lab
+trustDirection: Bidirectional
+trustType: External Forest Trust
+trustAttributes: TREAT_AS_EXTERNAL (SID Filtering Disabled)
+description: Bidirectional external trust with SID filtering disabled
+
+dn: cn=subsidiary.vulnscope.lab,ou=Trusts,dc=vulnscope,dc=lab
+objectClass: vulnAdTrust
+cn: subsidiary.vulnscope.lab
+trustPartner: subsidiary.vulnscope.lab
+trustDirection: Outbound
+trustType: Intra-Forest Parent-Child
+trustAttributes: FOREST_TRANSITIVE (SID Filtering Enabled)
+description: Child domain trust with SID filtering enforced

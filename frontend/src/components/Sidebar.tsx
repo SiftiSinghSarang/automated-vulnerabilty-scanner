@@ -2,6 +2,7 @@ import React from 'react';
 import {
   Activity,
   BookOpen,
+  Building2,
   Cloud,
   FileText,
   Globe,
@@ -16,6 +17,7 @@ export type NavPage =
   | 'overview'
   | 'new-assessment'
   | 'passive'
+  | 'ad'
   | 'findings'
   | 'vulnerabilities'
   | 'cloud'
@@ -33,6 +35,7 @@ const NAV_ITEMS: Array<{ id: NavPage; label: string; icon: React.ComponentType<{
   { id: 'overview', label: 'Overview Dashboard', icon: LayoutDashboard },
   { id: 'new-assessment', label: 'New Assessment', icon: PlusCircle },
   { id: 'passive', label: 'Passive Website Intel', icon: Globe },
+  { id: 'ad', label: 'Active Directory Audit', icon: Building2 },
   { id: 'findings', label: 'Security Findings', icon: ShieldAlert },
   { id: 'vulnerabilities', label: 'Vulnerability Intel', icon: Activity },
   { id: 'cloud', label: 'Cloud Security', icon: Cloud },

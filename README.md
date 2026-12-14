@@ -42,6 +42,7 @@ VulnScope solves these problems through strict server-side authorization enforce
 | **Module E: Cloud Security Assessment** | Static auditing of synthetic AWS JSON configs (`s3_buckets`, `iam_policies`, `security_groups`, `cloudtrail`, `monitoring`, `storage_defaults`) | Maps findings to Principle of Least Privilege, AWS Well-Architected Security Pillar, and CIS AWS Benchmarks without requiring live AWS credentials |
 | **Module F: Risk Assessment Engine** | Transparent severity classification (`Critical` to `Informational`), confidence weighting, and posture scoring (`0–100`) | Separates **official CVSS v3.x** scores from **internal risk scores** and separates **observed evidence** from **inferred impact** |
 | **Module G: Passive Website Analysis (OSINT)** | Public domain lookup (`google.com`, `github.com`) via Google DNS-over-HTTPS, `crt.sh` Certificate Transparency logs, and contextual NVD feeds | Sends **zero packets to target host**; rejects IPs, `localhost`, `.local`, `.internal`; labels output as `Passive Observation (Not Confirmed Vulnerabilities)` |
+| **Module H: Active Directory Auditing** | Authenticated read-only LDAPv3 asset discovery & security auditing in an isolated `vulnscope.lab` AD-compatible OpenLDAP lab (`DCs`, users, groups, nested OUs, GPOs, domain trusts, password policy) | Enforces `validate_authorized_ldap_target()`, `ldap3` `read_only=True` bind (`svc-vulnscope-ro`), ACL blocking `userPassword`, and detects Kerberoasting, AS-REP Roasting, unconstrained delegation & SID filtering gaps |
 | **Reporting & Posture Tracking** | Multi-page ReportLab PDF reports, RFC-4180 CSV exports, JSON exports, and side-by-side historical assessment comparisons | Neutralizes CSV formula injection (`CWE-1236`), escapes XML in PDFs, and enforces path-traversal checks on report downloads |
 
 ---
@@ -193,10 +194,10 @@ All automated checks, dependency audits, and live browser tests were executed an
 
 | Verification Check | Command / Scope | Verified Result |
 | :--- | :--- | :--- |
-| **Backend Tests & Coverage** | `cd backend && .venv/bin/pytest -v --cov=app --cov-report=term-missing` | **30 passed, 0 failed** in `1.12s` — **90% statement coverage** (`1937` statements, `199` missed) |
-| **Backend Static Linter** | `cd backend && .venv/bin/ruff check app tests` | **0 errors** (`All checks passed!`) |
+| **Backend Tests & Coverage** | `backend/.venv/bin/pytest backend/tests -v --cov=backend/app --cov-report=term-missing` | **38 passed, 0 failed** in `1.57s` — **91% statement coverage** (`2343` statements, `222` missed) |
+| **Backend Static Linter** | `backend/.venv/bin/ruff check backend/app backend/tests` | **0 errors** (`All checks passed!`) |
 | **Python Dependency Audit** | `backend/.venv/bin/pip-audit -r backend/requirements.txt` | **No known vulnerabilities found** (`0` CVEs across pinned packages) |
-| **Frontend Build & Typecheck** | `npm run build --prefix frontend` (`tsc -b && vite build`) | **Built cleanly** (`2006` modules, `0` errors) |
+| **Frontend Build & Typecheck** | `npm run build --prefix frontend` (`tsc -b && vite build`) | **Built cleanly** (`2007` modules, `0` errors) |
 | **Frontend Linter** | `npm run lint --prefix frontend` | **0 errors, 0 warnings** |
 | **Frontend Dependency Audit** | `npm audit --prefix frontend` | **0 vulnerabilities** (`found 0 vulnerabilities`) |
 | **Docker & Live 9-Page Browser QA** | `docker compose up --build -d` + live browser walkthrough at `http://127.0.0.1:5173` | All 5 containers running; verified `403` scope guard, `insecure-app` vs `secure-app` vs `demo-tls`, `google.com` passive OSINT, `CVE-2024-3094` NVD lookup, cloud audits, posture comparison, and PDF/CSV/JSON exports |
@@ -234,6 +235,7 @@ A sample PDF report generated from the controlled demonstration environment is i
 ## 14. Documentation Index
 
 - [System Architecture & Mermaid Diagrams](docs/architecture.md)
+- [Active Directory Lab & Security Auditing](docs/active-directory.md)
 - [Passive Reconnaissance vs. Active Assessment](docs/passive-vs-active.md)
 - [STRIDE Threat Model](docs/threat-model.md)
 - [Risk Classification Methodology](docs/risk-methodology.md)

@@ -40,7 +40,7 @@ class Settings(BaseSettings):
         alias="ALLOW_PRIVATE_LAB_NETWORKS",
     )
     allowed_lab_hosts_raw: str = Field(
-        default="localhost,127.0.0.1,::1,insecure-app,secure-app,demo-tls,host.docker.internal",
+        default="localhost,127.0.0.1,::1,insecure-app,secure-app,demo-tls,ad-lab-dc,host.docker.internal",
         alias="ALLOWED_LAB_HOSTS",
     )
     allowed_private_cidrs_raw: str = Field(
@@ -92,6 +92,14 @@ class Settings(BaseSettings):
         alias="PASSIVE_REQUEST_TIMEOUT_SECONDS",
     )
     passive_enable_live_apis: bool = Field(default=True, alias="PASSIVE_ENABLE_LIVE_APIS")
+
+    # Active Directory Lab Read-Only Audit Settings
+    ad_lab_default_host: str = Field(default="ad-lab-dc", alias="AD_LAB_DEFAULT_HOST")
+    ad_lab_default_port: int = Field(default=3389, alias="AD_LAB_DEFAULT_PORT")
+    ad_lab_base_dn: str = Field(default="dc=vulnscope,dc=lab", alias="AD_LAB_BASE_DN")
+    ad_lab_bind_dn: str = Field(default="", alias="AD_LAB_BIND_DN")
+    ad_lab_bind_password: str = Field(default="", alias="AD_LAB_BIND_PASSWORD")
+    ad_inactive_days_threshold: int = Field(default=90, alias="AD_INACTIVE_DAYS_THRESHOLD")
 
     @property
     def cors_origins(self) -> List[str]:
