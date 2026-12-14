@@ -1,5 +1,11 @@
 # VulnScope — Automated Vulnerability Assessment & Risk Analysis Platform
 
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-Render-0EA5E9?style=for-the-badge&logo=render&logoColor=white)](https://vulnscope-demo.onrender.com)
+[![GitHub CI](https://img.shields.io/badge/Branch-main-1E293B?style=for-the-badge&logo=github)](https://github.com/SiftiSinghSarang/automated-vulnerabilty-scanner)
+
+> **Live Interactive Portfolio Demo:** **[https://vulnscope-demo.onrender.com](https://vulnscope-demo.onrender.com)**  
+> The hosted Render demo (deployed from the [`public-demo`](https://github.com/SiftiSinghSarang/automated-vulnerabilty-scanner/tree/public-demo) branch) runs purely client-side using **simulated security data** so reviewers can safely explore all 9 dashboard views, simulated scans, passive OSINT, cloud audits, and report exports without live network scanning. This `main` branch contains the **full authorized laboratory implementation** (Python 3.12, FastAPI, SQLite, ReportLab, NIST NVD integration, and Docker Compose lab).
+
 **VulnScope** is a defensive cybersecurity assessment, passive OSINT reconnaissance, cloud configuration auditing, and risk analysis platform built for controlled laboratory environments and security engineering education.
 
 Designed with **Python 3.12**, **FastAPI**, **React + TypeScript**, **SQLAlchemy / SQLite**, **Recharts**, **ReportLab**, and **Docker (ARM64)**, VulnScope demonstrates secure software development, network/TLS protocol diagnostics, cloud least-privilege auditing, and transparent risk scoring.
