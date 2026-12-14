@@ -178,3 +178,67 @@ class PassiveDomainAnalysis(Base):
     observations: Mapped[List[Dict[str, Any]]] = mapped_column(JSON, default=list)
     vulnerability_context: Mapped[List[Dict[str, Any]]] = mapped_column(JSON, default=list)
     analyzed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class AdAuditRun(Base):
+    """Stores authenticated read-only Active Directory asset discovery and audit runs."""
+
+    __tablename__ = "ad_audit_runs"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    assessment_id: Mapped[Optional[int]] = mapped_column(
+        ForeignKey("assessments.id", ondelete="SET NULL"), nullable=True
+    )
+    target_host: Mapped[str] = mapped_column(String(255), nullable=False)
+    target_port: Mapped[int] = mapped_column(Integer, default=3389)
+    base_dn: Mapped[str] = mapped_column(String(255), nullable=False)
+    provenance: Mapped[str] = mapped_column(String(64), default="ldap_live")
+    authorization_confirmed: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    password_policy: Mapped[Dict[str, Any]] = mapped_column(JSON, default=dict)
+    domain_controllers: Mapped[List[Dict[str, Any]]] = mapped_column(JSON, default=list)
+    users: Mapped[List[Dict[str, Any]]] = mapped_column(JSON, default=list)
+    computers: Mapped[List[Dict[str, Any]]] = mapped_column(JSON, default=list)
+    groups: Mapped[List[Dict[str, Any]]] = mapped_column(JSON, default=list)
+    organizational_units: Mapped[List[Dict[str, Any]]] = mapped_column(JSON, default=list)
+    ou_tree: Mapped[Dict[str, Any]] = mapped_column(JSON, default=dict)
+    gpos: Mapped[List[Dict[str, Any]]] = mapped_column(JSON, default=list)
+    trusts: Mapped[List[Dict[str, Any]]] = mapped_column(JSON, default=list)
+    summary: Mapped[Dict[str, Any]] = mapped_column(JSON, default=dict)
+    duration_ms: Mapped[int] = mapped_column(Integer, default=0)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class NetworkReconRun(Base):
+    """Stores authorized Nmap reconnaissance runs against local laboratory targets."""
+
+    __tablename__ = "network_recon_runs"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    target: Mapped[str] = mapped_column(String(512), nullable=False)
+    resolved_ip: Mapped[str] = mapped_column(String(64), nullable=False)
+    authorization_confirmed: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    status: Mapped[str] = mapped_column(String(32), default="completed")
+    nmap_version: Mapped[Optional[str]] = mapped_column(String(64), nullable=True)
+    ports_scanned: Mapped[List[int]] = mapped_column(JSON, default=list)
+    port_results: Mapped[List[Dict[str, Any]]] = mapped_column(JSON, default=list)
+    summary: Mapped[Dict[str, Any]] = mapped_column(JSON, default=dict)
+    duration_ms: Mapped[int] = mapped_column(Integer, default=0)
+    error_message: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class SubdomainDiscoveryRun(Base):
+    """Stores passive crt.sh subdomain discovery and DNS verification results."""
+
+    __tablename__ = "subdomain_discovery_runs"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    root_domain: Mapped[str] = mapped_column(String(255), nullable=False, index=True)
+    provenance: Mapped[str] = mapped_column(String(64), default="passive_live")
+    total_ct_entries: Mapped[int] = mapped_column(Integer, default=0)
+    unique_subdomains: Mapped[int] = mapped_column(Integer, default=0)
+    verified_count: Mapped[int] = mapped_column(Integer, default=0)
+    historical_count: Mapped[int] = mapped_column(Integer, default=0)
+    subdomains: Mapped[List[Dict[str, Any]]] = mapped_column(JSON, default=list)
+    domain_tree: Mapped[Dict[str, Any]] = mapped_column(JSON, default=dict)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)

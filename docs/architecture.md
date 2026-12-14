@@ -13,7 +13,9 @@ VulnScope follows a modular, layered client-server architecture designed to sepa
   - *Module B (`web_scanner.py`)*: HTTP security header, cookie flag, and transport inspection.
   - *Module C (`tls_scanner.py`)*: X.509 certificate and TLS protocol verification via `ssl` and `cryptography`.
   - *Module E (`cloud_scanner.py`)*: Static policy auditor for synthetic AWS JSON configurations.
-- **Vulnerability Intelligence (`backend/app/services/nvd_service.py`)**: Queries NIST NVD API v2.0 with local SQLite caching, rate-limit throttling, and offline demo fixture fallback.
+  - *Module H (`ad_auditor.py`)*: Authenticated, read-only LDAPv3 (`read_only=True`) Active Directory asset discovery and security auditing against `ad-lab-dc`.
+  - *Module I (`nmap_scanner.py`)*: Injection-safe (`shell=False`) Nmap (`-sT -sV`) open/closed/filtered port & version scanner paired with passive subdomain discovery (`subdomain_discovery_service.py`).
+- **Vulnerability Intelligence (`backend/app/services/nvd_service.py`)**: Queries NIST NVD API v2.0 with local SQLite caching, rate-limit throttling, offline demo fixture fallback, and confidence-tagged software-version-to-CVE matching (`/api/vulnerabilities/match`).
 - **Risk Assessment Engine (`backend/app/risk/engine.py`)**: Assigns unique IDs, maps severity tiers, separates official CVSS v3.x scores from internal risk scores, and calculates posture ratings.
 - **Report Generator (`backend/app/reports/pdf_generator.py`)**: Generates multi-page ReportLab PDF reports, CSV exports, and JSON exports.
 - **SQLite + SQLAlchemy (`backend/app/database/`, `backend/app/models/`)**: Stores assets, assessments, findings, cached CVEs, cloud runs, and report metadata with foreign-key enforcement (`PRAGMA foreign_keys=ON`).
@@ -33,22 +35,27 @@ flowchart LR
         Orch --> Risk["Risk Assessment Engine (Module F)"]
     end
 
-    subgraph Modules["Defensive Assessment Modules"]
-        Orch --> ModA["Module A: Network Scanner"]
-        Orch --> ModB["Module B: Web Config Scanner"]
-        Orch --> ModC["Module C: TLS / X.509 Inspector"]
+    subgraph Modules["Defensive Assessment & Intelligence Modules"]
+        Orch --> ModA["Modules A/B/C: Network, Web & TLS"]
         Orch --> ModE["Module E: Synthetic AWS Auditor"]
-        API --> ModD["Module D: NIST NVD Intel Service"]
+        Sec --> ModH["Module H: Read-Only AD Auditor"]
+        Sec --> ModI["Module I: Nmap & Banner Recon"]
+        API --> ModG["Passive OSINT & Subdomain Tree (DoH + crt.sh)"]
+        API --> ModD["Module D: NIST NVD + Version CVE Matcher"]
     end
 
     Risk --> DB[("SQLite Database (SQLAlchemy ORM)")]
-    ModD <-->|"Cache Read/Write"| DB
+    ModH --> Risk
+    ModI <--> ModD
+    ModG --> DB
+    ModD <--> DB
     API --> Reports["ReportLab PDF / CSV / JSON Exporter"]
     Reports --> DB
 
     ModA -.->|"Authorized Lab Scope Only"| Lab["Local Demo Lab (insecure-app / secure-app / demo-tls)"]
-    ModB -.->|"Authorized Lab Scope Only"| Lab
-    ModC -.->|"Authorized Lab Scope Only"| Lab
+    ModI -.->|"Authorized Lab Scope Only"| Lab
+    ModH -.->|"Read-Only Bind :3389"| ADLab["Isolated AD Lab (ad-lab-dc / vulnscope.lab)"]
+    ModG -.->|"Passive Public OSINT"| OSINT["Google DoH / crt.sh"]
     ModD -.->|"HTTPS Rate-Limited API"| NVD["NIST NVD API v2.0"]
 ```
 
@@ -121,6 +128,39 @@ erDiagram
     ASSESSMENTS ||--o{ SECURITY_FINDINGS : "produces"
     ASSESSMENTS ||--o{ CLOUD_ASSESSMENTS : "links to"
     ASSESSMENTS ||--o{ GENERATED_REPORTS : "exported in"
+    ASSESSMENTS ||--o{ AD_AUDIT_RUNS : "links to"
+
+    AD_AUDIT_RUNS {
+        int id PK
+        int assessment_id FK
+        string target_host
+        int target_port
+        string base_dn
+        string provenance
+        json password_policy
+        json ou_tree
+        datetime created_at
+    }
+
+    NETWORK_RECON_RUNS {
+        int id PK
+        string target
+        string resolved_ip
+        string status
+        string nmap_version
+        json port_results
+        datetime created_at
+    }
+
+    SUBDOMAIN_DISCOVERY_RUNS {
+        int id PK
+        string root_domain
+        int unique_subdomains
+        int verified_count
+        int historical_count
+        json domain_tree
+        datetime created_at
+    }
 
     ASSETS {
         int id PK

@@ -160,6 +160,30 @@ class VulnerabilitySearchResponse(BaseModel):
     items: List[VulnerabilityIntelResponse]
 
 
+class SoftwareCveMatchItem(BaseModel):
+    cve_id: str
+    severity: str
+    cvss_score: Optional[float] = None
+    cvss_version: Optional[str] = None
+    confidence: str
+    match_reason: str
+    verification_status: str
+    description: str
+    published_date: Optional[str] = None
+    references: List[str] = Field(default_factory=list)
+    source: str
+
+
+class SoftwareCveMatchResponse(BaseModel):
+    product: str
+    version: str
+    normalized_query: str
+    source_summary: str
+    disclaimer: str
+    total_matches: int
+    matches: List[SoftwareCveMatchItem]
+
+
 class CloudAssessmentResponse(BaseModel):
     id: int
     assessment_id: Optional[int] = None
@@ -243,4 +267,154 @@ class PassiveAnalysisResponse(BaseModel):
     observations: List[PassiveObservation]
     vulnerability_context: List[VulnerabilityIntelResponse]
     analyzed_at: datetime
+
+
+class AdAuditRequest(BaseModel):
+    """Payload to execute a read-only Active Directory lab audit."""
+
+    host: str = Field(default="ad-lab-dc", min_length=1, max_length=255)
+    port: int = Field(default=3389, ge=1, le=65535)
+    base_dn: str = Field(default="dc=vulnscope,dc=lab", min_length=3, max_length=255)
+    authorization_confirmed: bool = Field(...)
+    inactive_days_threshold: int = Field(default=90, ge=7, le=3650)
+    use_demo_fixture: bool = Field(
+        default=False,
+        description="Fallback to synthetic LDIF fixture if running outside Docker without slapd.",
+    )
+
+
+class AdOuTreeNode(BaseModel):
+    name: str
+    dn: str
+    description: str = ""
+    user_count: int = 0
+    computer_count: int = 0
+    group_count: int = 0
+    users: List[str] = Field(default_factory=list)
+    computers: List[str] = Field(default_factory=list)
+    groups: List[str] = Field(default_factory=list)
+    children: List["AdOuTreeNode"] = Field(default_factory=list)
+
+
+class AdAuditResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    assessment_id: Optional[int] = None
+    target_host: str
+    target_port: int
+    base_dn: str
+    provenance: str
+    authorization_confirmed: bool
+    password_policy: Dict[str, Any]
+    domain_controllers: List[Dict[str, Any]]
+    users: List[Dict[str, Any]]
+    computers: List[Dict[str, Any]]
+    groups: List[Dict[str, Any]]
+    organizational_units: List[Dict[str, Any]]
+    ou_tree: AdOuTreeNode
+    gpos: List[Dict[str, Any]]
+    trusts: List[Dict[str, Any]]
+    summary: Dict[str, Any]
+    findings: List[FindingResponse] = Field(default_factory=list)
+    duration_ms: int
+    created_at: datetime
+
+
+class NmapReconRequest(BaseModel):
+    """Payload to run an authorized Nmap service & version scan on a lab target."""
+
+    target: str = Field(..., min_length=1, max_length=512, examples=["http://insecure-app:8081"])
+    authorization_confirmed: bool = Field(
+        ..., description="Explicit confirmation that the laboratory target is authorized."
+    )
+    ports: Optional[List[int]] = Field(
+        default=None,
+        description="Optional bounded list of TCP ports (1..65535, max 25 ports).",
+    )
+
+    @field_validator("ports")
+    @classmethod
+    def validate_recon_ports(cls, v: Optional[List[int]]) -> Optional[List[int]]:
+        if v is None:
+            return v
+        if len(v) > 25:
+            raise ValueError("A maximum of 25 ports may be specified per Nmap recon run.")
+        for p in v:
+            if not (1 <= p <= 65535):
+                raise ValueError(f"Port {p} is invalid; ports must be between 1 and 65535.")
+        return v
+
+
+class NmapPortResult(BaseModel):
+    port: int
+    protocol: str = "tcp"
+    state: str
+    reason: str = ""
+    service: str = "unknown"
+    product: str = ""
+    version: str = ""
+    extrainfo: str = ""
+    risk_level: str = "Informational"
+    security_concern: str = ""
+    remediation: str = ""
+    cve_candidates: List[Dict[str, Any]] = Field(default_factory=list)
+
+
+class NmapReconResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    target: str
+    resolved_ip: str
+    authorization_confirmed: bool
+    status: str
+    nmap_version: Optional[str] = None
+    ports_scanned: List[int]
+    port_results: List[NmapPortResult]
+    summary: Dict[str, Any]
+    duration_ms: int
+    error_message: Optional[str] = None
+    created_at: datetime
+
+
+class SubdomainDiscoveryRequest(BaseModel):
+    domain: str = Field(..., min_length=3, max_length=255, examples=["google.com"])
+
+
+class SubdomainEntry(BaseModel):
+    subdomain: str
+    status: str  # verified_current | historical_or_unresolved
+    is_wildcard: bool = False
+    dns_a: List[str] = Field(default_factory=list)
+    dns_aaaa: List[str] = Field(default_factory=list)
+    dns_cname: List[str] = Field(default_factory=list)
+    issuers: List[str] = Field(default_factory=list)
+    first_seen: Optional[str] = None
+    last_seen: Optional[str] = None
+    cert_count: int = 1
+
+
+class DomainTreeNode(BaseModel):
+    name: str
+    full_domain: str
+    status: str  # root | verified_current | historical_or_unresolved | branch
+    dns_summary: str = ""
+    children: List["DomainTreeNode"] = Field(default_factory=list)
+
+
+class SubdomainDiscoveryResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    root_domain: str
+    provenance: str
+    disclaimer: str
+    total_ct_entries: int
+    unique_subdomains: int
+    verified_count: int
+    historical_count: int
+    subdomains: List[SubdomainEntry]
+    domain_tree: DomainTreeNode
+    created_at: datetime
 

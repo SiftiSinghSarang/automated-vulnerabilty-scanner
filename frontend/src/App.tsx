@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Sidebar, type NavPage } from './components/Sidebar';
+import { AdAuditPage } from './pages/AdAuditPage';
 import { CloudSecurityPage } from './pages/CloudSecurityPage';
 import { FindingsPage } from './pages/FindingsPage';
 import { HistoryPage } from './pages/HistoryPage';
@@ -7,6 +8,7 @@ import { MethodologyPage } from './pages/MethodologyPage';
 import { NewAssessmentPage } from './pages/NewAssessmentPage';
 import { OverviewPage } from './pages/OverviewPage';
 import { PassiveIntelPage } from './pages/PassiveIntelPage';
+import { ReconPage } from './pages/ReconPage';
 import { ReportsPage } from './pages/ReportsPage';
 import { VulnerabilitiesPage } from './pages/VulnerabilitiesPage';
 import { api } from './services/api';
@@ -35,8 +37,12 @@ export function App() {
         return <OverviewPage onNavigate={setActivePage} />;
       case 'new-assessment':
         return <NewAssessmentPage onNavigate={setActivePage} />;
+      case 'recon':
+        return <ReconPage />;
       case 'passive':
         return <PassiveIntelPage />;
+      case 'ad':
+        return <AdAuditPage />;
       case 'findings':
         return <FindingsPage />;
       case 'vulnerabilities':
@@ -53,9 +59,9 @@ export function App() {
   };
 
   return (
-    <div className="min-h-screen flex bg-[#080d1a] text-slate-100">
+    <div className="min-h-screen flex flex-col md:flex-row bg-[#080d1a] text-slate-100 overflow-x-hidden">
       <Sidebar activePage={activePage} onSelect={setActivePage} apiHealthy={apiHealthy} />
-      <main className="flex-1 min-w-0 p-6 lg:p-8 overflow-y-auto">{renderPage()}</main>
+      <main className="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 overflow-y-auto">{renderPage()}</main>
     </div>
   );
 }

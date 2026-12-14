@@ -112,10 +112,12 @@ export const HistoryPage: React.FC = () => {
 
         {comparison && (
           <div className="pt-3 border-t border-slate-800 space-y-4">
-            <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
               {Object.entries(comparison.severity_delta).map(([sev, delta]) => (
-                <div key={sev} className="bg-slate-900/80 border border-slate-800 rounded-lg p-3">
-                  <div className="text-xs text-slate-400">{sev} Delta</div>
+                <div key={sev} className="bg-slate-900/80 border border-slate-800 rounded-lg p-3 min-w-0">
+                  <div className="text-xs text-slate-400 truncate" title={`${sev} Delta`}>
+                    {sev} Delta
+                  </div>
                   <div
                     className={`text-lg font-bold mt-1 ${
                       delta > 0 ? 'text-red-400' : delta < 0 ? 'text-emerald-400' : 'text-slate-300'
@@ -193,56 +195,94 @@ export const HistoryPage: React.FC = () => {
             No assessments recorded yet.
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead className="bg-slate-900/90 border-b border-slate-800 text-xs uppercase tracking-wider text-slate-400">
-                <tr>
-                  <th className="px-4 py-3">ID</th>
-                  <th className="px-4 py-3">Target Asset</th>
-                  <th className="px-4 py-3">Modules</th>
-                  <th className="px-4 py-3">Timestamp</th>
-                  <th className="px-4 py-3">Duration</th>
-                  <th className="px-4 py-3">Findings</th>
-                  <th className="px-4 py-3">Severity Breakdown</th>
-                  <th className="px-4 py-3">Status</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-800/70">
-                {assessments.map((a) => {
-                  const sc = a.summary?.severity_counts || {};
-                  return (
-                    <tr key={a.id} className="hover:bg-slate-800/40">
-                      <td className="px-4 py-3 font-mono text-xs text-sky-400">#{a.id}</td>
-                      <td className="px-4 py-3 font-medium text-slate-100 max-w-xs truncate">
-                        {a.target}
-                      </td>
-                      <td className="px-4 py-3 text-xs text-slate-300">
-                        {a.assessment_types.join(', ').toUpperCase()}
-                      </td>
-                      <td className="px-4 py-3 text-xs text-slate-400 whitespace-nowrap">
-                        {new Date(a.started_at).toLocaleString()}
-                      </td>
-                      <td className="px-4 py-3 text-xs text-slate-300">{a.duration_ms ?? 0} ms</td>
-                      <td className="px-4 py-3 text-xs font-semibold text-slate-100">
-                        {a.findings_count}
-                      </td>
-                      <td className="px-4 py-3 text-xs whitespace-nowrap space-x-1.5">
-                        <span className="text-red-400">C:{sc.Critical ?? 0}</span>
-                        <span className="text-orange-400">H:{sc.High ?? 0}</span>
-                        <span className="text-yellow-300">M:{sc.Medium ?? 0}</span>
-                        <span className="text-blue-400">L:{sc.Low ?? 0}</span>
-                      </td>
-                      <td className="px-4 py-3">
-                        <span className="text-xs px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
-                          {a.status}
-                        </span>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+          <>
+            {/* Mobile Card Layout */}
+            <div className="md:hidden divide-y divide-slate-800/70">
+              {assessments.map((a) => {
+                const sc = a.summary?.severity_counts || {};
+                return (
+                  <div key={a.id} className="p-4 space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-mono text-xs text-sky-400 font-semibold">#{a.id}</span>
+                      <span className="text-xs px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                        {a.status}
+                      </span>
+                    </div>
+                    <div className="font-medium text-sm text-slate-100 break-all">{a.target}</div>
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400">
+                      <span>{a.assessment_types.join(', ').toUpperCase()}</span>
+                      <span>{a.duration_ms ?? 0} ms • {a.findings_count} findings</span>
+                    </div>
+                    <div className="flex flex-wrap gap-2 text-xs">
+                      <span className="text-red-400">C:{sc.Critical ?? 0}</span>
+                      <span className="text-orange-400">H:{sc.High ?? 0}</span>
+                      <span className="text-yellow-300">M:{sc.Medium ?? 0}</span>
+                      <span className="text-blue-400">L:{sc.Low ?? 0}</span>
+                    </div>
+                    <div className="text-[11px] text-slate-500">
+                      {new Date(a.started_at).toLocaleString()}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Responsive Desktop Table */}
+            <div className="hidden md:block overflow-x-auto">
+              <table className="w-full text-left text-sm">
+                <thead className="bg-slate-900/90 border-b border-slate-800 text-xs uppercase tracking-wider text-slate-400">
+                  <tr>
+                    <th className="px-3 py-3">ID</th>
+                    <th className="px-3 py-3">Target Asset</th>
+                    <th className="px-3 py-3">Modules</th>
+                    <th className="px-3 py-3">Timestamp</th>
+                    <th className="px-3 py-3">Duration</th>
+                    <th className="px-3 py-3">Findings</th>
+                    <th className="px-3 py-3">Severity</th>
+                    <th className="px-3 py-3">Status</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-800/70">
+                  {assessments.map((a) => {
+                    const sc = a.summary?.severity_counts || {};
+                    return (
+                      <tr key={a.id} className="hover:bg-slate-800/40">
+                        <td className="px-3 py-3 font-mono text-xs text-sky-400 whitespace-nowrap">
+                          #{a.id}
+                        </td>
+                        <td className="px-3 py-3 font-medium text-slate-100 max-w-[220px] truncate" title={a.target}>
+                          {a.target}
+                        </td>
+                        <td className="px-3 py-3 text-xs text-slate-300">
+                          {a.assessment_types.join(', ').toUpperCase()}
+                        </td>
+                        <td className="px-3 py-3 text-xs text-slate-400 whitespace-nowrap">
+                          {new Date(a.started_at).toLocaleDateString()}
+                        </td>
+                        <td className="px-3 py-3 text-xs text-slate-300 whitespace-nowrap">
+                          {a.duration_ms ?? 0} ms
+                        </td>
+                        <td className="px-3 py-3 text-xs font-semibold text-slate-100">
+                          {a.findings_count}
+                        </td>
+                        <td className="px-3 py-3 text-xs whitespace-nowrap space-x-1.5">
+                          <span className="text-red-400">C:{sc.Critical ?? 0}</span>
+                          <span className="text-orange-400">H:{sc.High ?? 0}</span>
+                          <span className="text-yellow-300">M:{sc.Medium ?? 0}</span>
+                          <span className="text-blue-400">L:{sc.Low ?? 0}</span>
+                        </td>
+                        <td className="px-3 py-3 whitespace-nowrap">
+                          <span className="text-xs px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                            {a.status}
+                          </span>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </>
         )}
       </div>
     </div>

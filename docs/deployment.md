@@ -47,6 +47,8 @@ All Docker images (`python:3.12-slim`, `node:22-alpine`, `nginx:1.27-alpine`) pu
 
 ### Start Full Stack + Controlled Demo Lab
 ```bash
+# Start Full Stack + Controlled Demo Lab (set AD_LAB_BIND_PASSWORD and AD_LAB_ADMIN_PASSWORD in .env first)
+cp .env.example .env
 docker compose up --build -d
 ```
 
@@ -62,6 +64,7 @@ docker compose logs -f backend
 - **Demo Insecure App**: `http://127.0.0.1:8081` (or `http://insecure-app:8081` inside Docker network)
 - **Demo Hardened App**: `http://127.0.0.1:8082` (or `http://secure-app:8082` inside Docker network)
 - **Demo TLS Service**: `https://127.0.0.1:8444` (or `https://demo-tls:8444` inside Docker network)
+- **Active Directory Lab DC (`ad-lab-dc`)**: `127.0.0.1:3389` (or `ad-lab-dc:3389` inside Docker network, `dc=vulnscope,dc=lab`)
 
 > **Docker Networking Note**: When running VulnScope inside Docker Compose, the `backend` container resolves `insecure-app`, `secure-app`, and `demo-tls` via Docker's internal bridge DNS (`vulnscope_lab`). Target `http://insecure-app:8081`, `http://secure-app:8082`, and `https://demo-tls:8444` from the UI when running via Docker Compose!
 

@@ -1,0 +1,28 @@
+{
+  "google.com": {
+    "ct_entries": [
+      {
+        "common_name": "*.google.com",
+        "issuer_name": "C=US, O=Google Trust Services, CN=WR2",
+        "not_before": "2026-10-01T00:00:00",
+        "not_after": "2026-12-24T23:59:59",
+        "name_value": "google.com\n*.google.com\nmail.google.com\ndocs.google.com\naccounts.google.com\nlegacy-staging-2021.google.com"
+      },
+      {
+        "common_name": "mail.google.com",
+        "issuer_name": "C=US, O=Google Trust Services, CN=WE1",
+        "not_before": "2026-11-01T00:00:00",
+        "not_after": "2027-01-30T23:59:59",
+        "name_value": "mail.google.com\nsmtp.google.com"
+      }
+    ],
+    "dns_records": {
+      "google.com": {"A": ["142.250.73.110"], "AAAA": ["2607:f8b0:400a:80c::200e"], "CNAME": []},
+      "mail.google.com": {"A": ["142.250.73.101"], "AAAA": [], "CNAME": ["googlemail.l.google.com."]},
+      "docs.google.com": {"A": ["142.250.73.110"], "AAAA": [], "CNAME": []},
+      "accounts.google.com": {"A": ["142.250.73.116"], "AAAA": ["2607:f8b0:400a:80c::200d"], "CNAME": []},
+      "smtp.google.com": {"A": ["142.250.73.26"], "AAAA": [], "CNAME": []},
+      "legacy-staging-2021.google.com": {"A": [], "AAAA": [], "CNAME": []}
+    }
+  }
+}

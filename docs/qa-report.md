@@ -1,7 +1,7 @@
-# VulnScope Quality Assurance & Security Review Report
+# VulnScope Quality Assurance & Security Review Report (v2.0)
 
-- **Review Date**: 2026-12-13 (UTC)
-- **Scope**: Backend FastAPI application, security & SSRF controls, database ORM, all assessment modules (Modules A–G), export generators (PDF/CSV/JSON), React/TypeScript frontend build & live browser UI across all 9 pages, Docker Compose ARM64 deployment, dependency CVE audits, and sensitive-file inspection.
+- **Review Date**: 2026-12-14 (UTC)
+- **Scope**: Integrated VulnScope v2.0 platform across FastAPI backend, pre-connection SSRF/authorization controls, Nmap & Passive Subdomain Recon, Software-Version-to-CVE matching, Read-Only Active Directory Auditing (`ad-lab-dc`), AWS auditing, ReportLab PDF / `CWE-1236` CSV / JSON exports, responsive 11-page React/TypeScript UI (desktop & mobile), Docker Compose ARM64 stack, dependency CVE audits, and credential rotation checks.
 
 ---
 
@@ -9,15 +9,15 @@
 
 | Verification Suite | Command / Procedure | Measured Result | Status |
 | :--- | :--- | :--- | :--- |
-| **Backend Automated Tests & Coverage** | `cd backend && .venv/bin/pytest -v --cov=app --cov-report=term-missing` | **30 passed, 0 failed** (`1.12s`) — **90% statement coverage** (`1937` stmts, `199` missed) | **PASS** |
-| **Backend Static Linter** | `cd backend && .venv/bin/ruff check app tests` | **0 errors** (`All checks passed!`) | **PASS** |
-| **Python Dependency Security Audit** | `backend/.venv/bin/pip-audit -r backend/requirements.txt` | **No known vulnerabilities found** (after upgrading `fastapi`, `cryptography`, `python-multipart`, `pytest`) | **PASS** |
-| **Frontend Typecheck & Production Build** | `npm run build --prefix frontend` (`tsc -b && vite build`) | Built cleanly (`2006` modules, `0` errors) | **PASS** |
+| **Backend Automated Tests & Coverage** | `backend/.venv/bin/pytest backend/tests -v --cov=backend/app --cov-report=term-missing` | **50 passed, 0 failed** (`2.09s`) — **91% statement coverage** (`2865` stmts, `262` missed) | **PASS** |
+| **Backend Static Linter** | `backend/.venv/bin/ruff check backend/app backend/tests` | **0 errors** (`All checks passed!`) | **PASS** |
+| **Python Dependency Security Audit** | `backend/.venv/bin/pip-audit -r backend/requirements.txt` | **No known vulnerabilities found** (`0` CVEs across pinned packages including `ldap3` & `defusedxml`) | **PASS** |
+| **Frontend Typecheck & Production Build** | `npm run build --prefix frontend` (`tsc -b && vite build`) | Built cleanly (`2008` modules, `0` errors) | **PASS** |
 | **Frontend Linter** | `npm run lint --prefix frontend` | **0 errors, 0 warnings** | **PASS** |
 | **Frontend Dependency Security Audit** | `npm audit --prefix frontend` | **0 vulnerabilities** (`found 0 vulnerabilities`) | **PASS** |
-| **Secret & Sensitive Info Scan** | Python regex scan across all project files (excluding `.venv`, `node_modules`, `dist`, `data`) + `git status` | **0 secrets/API keys/private keys/local paths** exposed; `.env` & `vulnscope.db` ignored by `.gitignore` | **PASS** |
-| **Docker Compose Build & Runtime** | `docker compose up --build -d && docker compose ps` | All 5 containers built and running on Apple Silicon (`backend` healthy, `frontend` started, `insecure-app`, `secure-app`, `demo-tls` up) | **PASS** |
-| **Live Browser QA (All 9 Pages)** | Interactive browser walkthrough at `http://127.0.0.1:5173` | All 9 pages verified live: `Backend Engine: Online`, `403` scope block on `google.com`, live scans of `insecure-app:8081` (`10` findings), `secure-app:8082` (`5` findings), `demo-tls:8444` (`2` findings), live `POST /api/passive/analyze` (`google.com`, `HTTP 201`), live `CVE-2024-3094` NVD lookup, Cloud insecure (`11` failed) vs secure (`0` failed), History comparison, PDF/CSV/JSON exports | **PASS** |
+| **Secret Scan & Credential Rotation** | Python scan (`132` non-ignored files) + `ldapsearch` rotation verification against `ad-lab-dc` | **0 hardcoded credentials/secrets**; legacy demo credential rejected with LDAP error `49`, rotated `.env` credential accepted (`{SSHA}`) | **PASS** |
+| **Docker Compose Build & Runtime** | `docker compose up --build -d && docker compose ps` | All **6** ARM64 containers running (`vulnscope-ad-lab-dc` healthy on `:3389`, `vulnscope-backend` healthy on `:8000`, `vulnscope-frontend` on `:5173`, `insecure-app`, `secure-app`, `demo-tls`) | **PASS** |
+| **Live Browser QA (All 11 Pages + Mobile)** | Interactive browser walkthrough at `http://127.0.0.1:5173` (`1280x900` & `390x844`) | All **11** views verified with **0 console errors**: `403` scope guards, live Nmap scan (`insecure-app:8081`), `google.com` subdomains (`30` unique), live AD `ldap_live` audit (`14` findings), `OpenSSL 3.0.2` & `xz 5.6.0` version CVE matching, History delta cards + mobile drawer (`382px <= 390px`, `0` overflow), PDF/CSV/JSON exports | **PASS** |
 
 ---
 
@@ -61,5 +61,6 @@
 ---
 
 ## 4. Remaining Limitations
-- **Certificate Transparency External Rate Limits**: During live testing, `crt.sh` returned `0` entries on one call (`provenance: passive_partial`) and `80` entries on an earlier call—normal for public unauthenticated `crt.sh` endpoints; VulnScope degrades gracefully without error.
-- **Architectural Scope**: Uses single-node SQLite, in-memory sliding-window rate limiting, and static synthetic AWS JSON snapshots rather than live `boto3` IAM calls.
+- **Certificate Transparency External Rate Limits**: Public unauthenticated `crt.sh` queries can occasionally return throttled/empty results (`provenance: passive_partial`); VulnScope degrades cleanly using DNS records and offline sample fixtures.
+- **Custom Demo Banner Signatures**: `demo/insecure-app/app.py` uses synthetic `DemoApache/2.4.49` server strings not present in upstream Nmap probe signatures, so live Docker Nmap on port `8081` reports `open` `http` without a parsed product banner (while Software Version Matcher + mocked Nmap banner correlation test standard banners like `OpenSSL 3.0.2`).
+- **Architectural Scope**: Uses single-node SQLite, in-memory sliding-window rate limiting, synthetic AWS JSON snapshots, and a local AD-compatible OpenLDAP schema (`ad-lab-dc`) rather than multi-node production clusters or live cloud/AD accounts.

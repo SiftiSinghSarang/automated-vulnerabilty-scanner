@@ -363,3 +363,25 @@ def validate_passive_domain(raw_input: str) -> str:
 
     return hostname
 
+
+def validate_authorized_ldap_target(
+    host: str,
+    port: int,
+    authorization_confirmed: bool,
+    settings: Optional[Settings] = None,
+) -> Tuple[str, str, int]:
+    """Validate authorization and SSRF scope for read-only laboratory LDAP queries."""
+    settings = settings or get_settings()
+    if not authorization_confirmed:
+        raise ScopeValidationError(
+            "Explicit authorization confirmation is required before auditing a directory."
+        )
+    clean_host = (host or "").strip().lower()
+    if not clean_host or any(ch.isspace() for ch in clean_host):
+        raise ScopeValidationError("Directory host must be a valid non-empty hostname or loopback IP.")
+    if not (1 <= port <= 65535):
+        raise ScopeValidationError("Directory port must be between 1 and 65535.")
+
+    resolved_ip = resolve_and_validate_host(clean_host, settings=settings)
+    return clean_host, resolved_ip, port
+

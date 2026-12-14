@@ -5,7 +5,10 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 WORKDIR /app
 
-RUN addgroup --system vulnscope && adduser --system --ingroup vulnscope vulnscope
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends nmap && \
+    rm -rf /var/lib/apt/lists/* && \
+    addgroup --system vulnscope && adduser --system --ingroup vulnscope vulnscope
 
 COPY backend/requirements.txt /app/requirements.txt
 RUN pip install --no-cache-dir --upgrade pip && \
@@ -14,6 +17,7 @@ RUN pip install --no-cache-dir --upgrade pip && \
 COPY backend/app /app/app
 COPY demo/fixtures /app/demo/fixtures
 COPY demo/cloud-configs /app/demo/cloud-configs
+COPY demo/ad-lab/seed.ldif /app/demo/ad-lab/seed.ldif
 
 RUN mkdir -p /app/data/reports && chown -R vulnscope:vulnscope /app
 
