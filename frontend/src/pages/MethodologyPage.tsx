@@ -1,5 +1,5 @@
 import React from 'react';
-import { BookOpen, Layers, Scale, ShieldAlert, ShieldCheck } from 'lucide-react';
+import { BookOpen, ExternalLink, Layers, Scale, ShieldAlert, ShieldCheck } from 'lucide-react';
 
 export const MethodologyPage: React.FC = () => {
   return (
@@ -9,6 +9,57 @@ export const MethodologyPage: React.FC = () => {
         <p className="text-sm text-slate-400 mt-1">
           Transparent engineering documentation, risk scoring methodology, and ethical guardrails.
         </p>
+      </div>
+
+      <div className="bg-sky-950/25 border border-sky-500/30 rounded-xl p-5 space-y-3">
+        <div className="text-sm font-semibold text-sky-300">
+          Interactive Static Portfolio Demo vs. Full Platform Architecture
+        </div>
+        <p className="text-xs text-slate-300 leading-relaxed">
+          This hosted Render deployment runs strictly client-side using simulated security data so
+          reviewers can explore all workflows safely without live network scanning. The full{' '}
+          <strong>Python 3.12 / FastAPI / SQLite / ReportLab / Docker</strong> platform (30 passing
+          automated tests, 90% coverage, 0 dependency CVEs) is available on the{' '}
+          <code className="text-sky-300">main</code> branch on GitHub.
+        </p>
+        <div className="flex flex-wrap gap-4 text-xs">
+          <a
+            href="https://github.com/SiftiSinghSarang/automated-vulnerabilty-scanner"
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex items-center gap-1.5 text-sky-400 hover:underline font-medium"
+          >
+            <ExternalLink className="w-3.5 h-3.5" />
+            GitHub Repository (SiftiSinghSarang)
+          </a>
+          <a
+            href="https://github.com/SiftiSinghSarang/automated-vulnerabilty-scanner/blob/main/docs/architecture.md"
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex items-center gap-1.5 text-sky-400 hover:underline"
+          >
+            <ExternalLink className="w-3.5 h-3.5" />
+            System Architecture &amp; Diagrams
+          </a>
+          <a
+            href="https://github.com/SiftiSinghSarang/automated-vulnerabilty-scanner/blob/main/docs/threat-model.md"
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex items-center gap-1.5 text-sky-400 hover:underline"
+          >
+            <ExternalLink className="w-3.5 h-3.5" />
+            STRIDE Threat Model
+          </a>
+          <a
+            href="https://github.com/SiftiSinghSarang/automated-vulnerabilty-scanner/blob/main/docs/qa-report.md"
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex items-center gap-1.5 text-sky-400 hover:underline"
+          >
+            <ExternalLink className="w-3.5 h-3.5" />
+            QA &amp; Security Report
+          </a>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">

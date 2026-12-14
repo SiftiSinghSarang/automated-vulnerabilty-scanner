@@ -18,13 +18,14 @@ interface NewAssessmentPageProps {
 }
 
 const DEMO_PRESETS = [
-  { label: 'Demo Insecure Web App (8081)', target: 'http://127.0.0.1:8081', types: ['network', 'web'] },
-  { label: 'Demo Hardened Web App (8082)', target: 'http://127.0.0.1:8082', types: ['network', 'web'] },
-  { label: 'Demo TLS Lab Service (8444)', target: 'https://127.0.0.1:8444', types: ['web', 'tls'] },
+  { label: 'Demo Insecure Web App (8081)', target: 'http://lab-insecure-app.demo:8081', types: ['network', 'web'] },
+  { label: 'Demo Hardened Web App (8082)', target: 'http://lab-hardened-app.demo:8082', types: ['network', 'web'] },
+  { label: 'Demo TLS Lab Service (8444)', target: 'https://lab-tls-service.demo:8444', types: ['web', 'tls'] },
+  { label: 'Test Scope Block (example.com)', target: 'https://example.com', types: ['web'] },
 ];
 
 export const NewAssessmentPage: React.FC<NewAssessmentPageProps> = ({ onNavigate }) => {
-  const [target, setTarget] = useState('http://127.0.0.1:8081');
+  const [target, setTarget] = useState('http://lab-insecure-app.demo:8081');
   const [assetName, setAssetName] = useState('');
   const [selectedTypes, setSelectedTypes] = useState<string[]>(['network', 'web']);
   const [authConfirmed, setAuthConfirmed] = useState(false);
@@ -109,12 +110,12 @@ export const NewAssessmentPage: React.FC<NewAssessmentPageProps> = ({ onNavigate
               type="text"
               value={target}
               onChange={(e) => setTarget(e.target.value)}
-              placeholder="http://127.0.0.1:8081"
+              placeholder="http://lab-insecure-app.demo:8081"
               required
               className="w-full bg-[#080d1a] border border-slate-700 rounded-lg px-3.5 py-2.5 text-sm text-slate-100 focus:outline-none focus:border-sky-500"
             />
             <p className="text-[11px] text-slate-500 mt-1.5">
-              Public internet targets and metadata IPs (169.254.169.254) are rejected by backend SSRF guards.
+              Simulated lab execution only. Public targets and metadata IPs (169.254.169.254) are rejected by SSRF scope guards.
             </p>
           </div>
 

@@ -17,6 +17,10 @@ import type { PassiveAnalysisResult } from '../types';
 const EXAMPLE_DOMAINS = ['google.com', 'github.com', 'python.org'];
 
 const PROVENANCE_LABELS: Record<string, { text: string; cls: string }> = {
+  simulated_osint: {
+    text: 'Simulated Public OSINT Demo',
+    cls: 'bg-sky-500/15 text-sky-300 border-sky-500/40',
+  },
   passive_live: {
     text: 'Live Public DNS + CT Logs',
     cls: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/40',
@@ -28,10 +32,6 @@ const PROVENANCE_LABELS: Record<string, { text: string; cls: string }> = {
   demo_fixture: {
     text: 'Offline Demo Fixture',
     cls: 'bg-amber-500/15 text-amber-300 border-amber-500/40',
-  },
-  passive_partial_or_offline: {
-    text: 'Public OSINT Unavailable / Offline',
-    cls: 'bg-slate-700/60 text-slate-300 border-slate-600',
   },
 };
 
@@ -97,10 +97,10 @@ export const PassiveIntelPage: React.FC = () => {
       <div className="bg-sky-950/30 border border-sky-500/30 rounded-xl p-4 flex items-start gap-3 text-xs text-sky-200 leading-relaxed">
         <Eye className="w-4 h-4 text-sky-400 shrink-0 mt-0.5" />
         <div>
-          <strong className="text-sky-300">Strictly Passive Reconnaissance:</strong> This module queries
-          third-party public records (Google DNS-over-HTTPS, crt.sh Certificate Transparency logs, and
-          NIST NVD) only. It performs <strong>zero port scans, zero HTTP requests to the target</strong>,
-          and zero intrusive probing. Active assessments remain restricted to authorized local lab targets.
+          <strong className="text-sky-300">Strictly Passive Reconnaissance Simulation:</strong> This static
+          portfolio demo models public DNS and Certificate Transparency intelligence in browser memory with{' '}
+          <strong>zero network requests, zero port scans, and zero target probing</strong>. IP literals and
+          reserved local hostnames are blocked by input validation.
         </div>
       </div>
 

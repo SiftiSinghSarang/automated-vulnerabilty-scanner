@@ -155,8 +155,8 @@ export const ReportsPage: React.FC = () => {
                 </div>
 
                 <a
-                  href={api.getReportDownloadUrl(r.download_url)}
-                  download
+                  href={r.download_url}
+                  download={`${r.report_uid}.${r.format}`}
                   className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-medium text-sky-300 border border-slate-700"
                 >
                   <Download className="w-3.5 h-3.5" />

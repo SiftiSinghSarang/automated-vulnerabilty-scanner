@@ -5,6 +5,10 @@ import { api } from '../services/api';
 import type { VulnerabilitySearchResult } from '../types';
 
 const SOURCE_BADGES: Record<string, { label: string; style: string }> = {
+  simulated_demo: {
+    label: 'Simulated Demo Dataset',
+    style: 'bg-sky-500/15 text-sky-300 border-sky-500/40',
+  },
   nvd_live: {
     label: 'Live NIST NVD API',
     style: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/40',
@@ -21,16 +25,15 @@ const SOURCE_BADGES: Record<string, { label: string; style: string }> = {
 
 export const VulnerabilitiesPage: React.FC = () => {
   const [query, setQuery] = useState('');
-  const [forceRefresh, setForceRefresh] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [data, setData] = useState<VulnerabilitySearchResult | null>(null);
 
-  const runSearch = async (q: string, refresh = false) => {
+  const runSearch = async (q: string) => {
     setLoading(true);
     setError(null);
     try {
-      const res = await api.searchVulnerabilities(q, refresh);
+      const res = await api.searchVulnerabilities(q);
       setData(res);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to query vulnerability intelligence');
@@ -45,7 +48,7 @@ export const VulnerabilitiesPage: React.FC = () => {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    void runSearch(query, forceRefresh);
+    void runSearch(query);
   };
 
   return (
@@ -71,15 +74,6 @@ export const VulnerabilitiesPage: React.FC = () => {
             className="w-full bg-[#080d1a] border border-slate-700 rounded-lg pl-9 pr-3 py-2 text-sm text-slate-100 focus:outline-none focus:border-sky-500"
           />
         </div>
-        <label className="inline-flex items-center gap-2 text-xs text-slate-300 cursor-pointer px-2">
-          <input
-            type="checkbox"
-            checked={forceRefresh}
-            onChange={(e) => setForceRefresh(e.target.checked)}
-            className="accent-sky-500"
-          />
-          Bypass Cache (Query Live NVD)
-        </label>
         <button
           type="submit"
           disabled={loading}

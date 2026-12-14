@@ -61,11 +61,7 @@ export const CloudSecurityPage: React.FC = () => {
     setError(null);
     setUploading(true);
     try {
-      const res = await fetch(api.getCloudSampleUrl(filename));
-      if (!res.ok) throw new Error('Failed to fetch sample configuration');
-      const blob = await res.blob();
-      const file = new File([blob], filename, { type: 'application/json' });
-      const assessed = await api.assessCloudConfig(file);
+      const assessed = await api.evaluateCloudSample(filename);
       setActiveResult(assessed);
       setHistory((prev) => [assessed, ...prev]);
     } catch (err) {
@@ -142,14 +138,14 @@ export const CloudSecurityPage: React.FC = () => {
                   <div className="text-xs text-slate-400 mt-0.5">{s.description}</div>
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
-                  <a
-                    href={api.getCloudSampleUrl(s.filename)}
-                    download={s.filename}
-                    className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-slate-200 border border-slate-700"
+                  <button
+                    type="button"
+                    onClick={() => api.downloadCloudSample(s.filename)}
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-slate-200 border border-slate-700 cursor-pointer"
                   >
                     <Download className="w-3.5 h-3.5" />
                     JSON
-                  </a>
+                  </button>
                   <button
                     onClick={() => void handleEvaluateSample(s.filename)}
                     disabled={uploading}

@@ -3,6 +3,7 @@ import {
   Activity,
   BookOpen,
   Cloud,
+  ExternalLink,
   FileText,
   Globe,
   History,
@@ -10,6 +11,7 @@ import {
   PlusCircle,
   ShieldAlert,
   ShieldCheck,
+  X,
 } from 'lucide-react';
 
 export type NavPage =
@@ -26,8 +28,12 @@ export type NavPage =
 interface SidebarProps {
   activePage: NavPage;
   onSelect: (page: NavPage) => void;
-  apiHealthy: boolean | null;
+  mobileOpen?: boolean;
+  onCloseMobile?: () => void;
 }
+
+const GITHUB_REPO_URL = 'https://github.com/SiftiSinghSarang/automated-vulnerabilty-scanner';
+const GITHUB_DOCS_URL = 'https://github.com/SiftiSinghSarang/automated-vulnerabilty-scanner/tree/main/docs';
 
 const NAV_ITEMS: Array<{ id: NavPage; label: string; icon: React.ComponentType<{ className?: string }> }> = [
   { id: 'overview', label: 'Overview Dashboard', icon: LayoutDashboard },
@@ -41,27 +47,48 @@ const NAV_ITEMS: Array<{ id: NavPage; label: string; icon: React.ComponentType<{
   { id: 'methodology', label: 'About & Methodology', icon: BookOpen },
 ];
 
-export const Sidebar: React.FC<SidebarProps> = ({ activePage, onSelect, apiHealthy }) => {
-  return (
-    <aside className="w-64 shrink-0 bg-[#0b1120] border-r border-slate-800/80 flex flex-col min-h-screen">
-      <div className="px-5 py-5 border-b border-slate-800/80 flex items-center gap-3">
-        <div className="w-9 h-9 rounded-lg bg-sky-500/15 border border-sky-500/30 flex items-center justify-center text-sky-400">
-          <ShieldCheck className="w-5 h-5" />
+export const Sidebar: React.FC<SidebarProps> = ({
+  activePage,
+  onSelect,
+  mobileOpen = false,
+  onCloseMobile,
+}) => {
+  const handleSelect = (page: NavPage) => {
+    onSelect(page);
+    onCloseMobile?.();
+  };
+
+  const content = (
+    <div className="w-64 bg-[#0b1120] border-r border-slate-800/80 flex flex-col min-h-screen h-full">
+      <div className="px-5 py-5 border-b border-slate-800/80 flex items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <div className="w-9 h-9 rounded-lg bg-sky-500/15 border border-sky-500/30 flex items-center justify-center text-sky-400">
+            <ShieldCheck className="w-5 h-5" />
+          </div>
+          <div>
+            <div className="font-bold text-slate-100 tracking-tight text-base">VulnScope</div>
+            <div className="text-[11px] text-slate-400 uppercase tracking-wider">Portfolio Demo</div>
+          </div>
         </div>
-        <div>
-          <div className="font-bold text-slate-100 tracking-tight text-base">VulnScope</div>
-          <div className="text-[11px] text-slate-400 uppercase tracking-wider">Risk &amp; Audit Lab</div>
-        </div>
+        {onCloseMobile && (
+          <button
+            onClick={onCloseMobile}
+            aria-label="Close navigation menu"
+            className="md:hidden p-1.5 rounded-lg text-slate-400 hover:text-slate-100 hover:bg-slate-800 cursor-pointer"
+          >
+            <X className="w-5 h-5" />
+          </button>
+        )}
       </div>
 
-      <nav className="flex-1 px-3 py-4 space-y-1">
+      <nav className="flex-1 px-3 py-4 space-y-1 overflow-y-auto">
         {NAV_ITEMS.map((item) => {
           const Icon = item.icon;
           const active = activePage === item.id;
           return (
             <button
               key={item.id}
-              onClick={() => onSelect(item.id)}
+              onClick={() => handleSelect(item.id)}
               className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors cursor-pointer ${
                 active
                   ? 'bg-sky-500/15 text-sky-300 border border-sky-500/30'
@@ -75,28 +102,53 @@ export const Sidebar: React.FC<SidebarProps> = ({ activePage, onSelect, apiHealt
         })}
       </nav>
 
-      <div className="p-4 border-t border-slate-800/80 text-xs">
-        <div className="flex items-center justify-between bg-slate-900/90 border border-slate-800 rounded-lg px-3 py-2.5">
-          <span className="text-slate-400">Backend Engine</span>
-          <span className="inline-flex items-center gap-1.5 font-medium">
-            <span
-              className={`w-2 h-2 rounded-full ${
-                apiHealthy === true
-                  ? 'bg-emerald-400'
-                  : apiHealthy === false
-                  ? 'bg-red-500'
-                  : 'bg-slate-500 animate-pulse'
-              }`}
-            />
-            <span className={apiHealthy ? 'text-emerald-400' : 'text-slate-400'}>
-              {apiHealthy === true ? 'Online' : apiHealthy === false ? 'Offline' : 'Checking'}
-            </span>
+      <div className="p-4 border-t border-slate-800/80 text-xs space-y-3">
+        <div className="flex items-center justify-between bg-slate-900/90 border border-slate-800 rounded-lg px-3 py-2">
+          <span className="text-slate-400">Demo Mode</span>
+          <span className="inline-flex items-center gap-1.5 font-medium text-sky-400">
+            <span className="w-2 h-2 rounded-full bg-sky-400" />
+            Client-Side
           </span>
         </div>
-        <p className="mt-2.5 text-[11px] text-slate-500 leading-relaxed">
-          Defensive lab mode enforced. Public targets blocked by backend scope controls.
+
+        <div className="flex flex-col gap-1.5 pt-0.5">
+          <a
+            href={GITHUB_REPO_URL}
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex items-center gap-1.5 text-slate-300 hover:text-sky-300 transition-colors"
+          >
+            <ExternalLink className="w-3.5 h-3.5 text-sky-400 shrink-0" />
+            <span>GitHub Source (main)</span>
+          </a>
+          <a
+            href={GITHUB_DOCS_URL}
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex items-center gap-1.5 text-slate-300 hover:text-sky-300 transition-colors"
+          >
+            <ExternalLink className="w-3.5 h-3.5 text-sky-400 shrink-0" />
+            <span>Technical Docs &amp; QA</span>
+          </a>
+        </div>
+
+        <p className="text-[11px] text-slate-500 leading-relaxed">
+          Static portfolio simulation. No live network scans or external target requests are executed.
         </p>
       </div>
-    </aside>
+    </div>
+  );
+
+  return (
+    <>
+      <aside className="hidden md:block shrink-0">{content}</aside>
+
+      {mobileOpen && (
+        <div className="fixed inset-0 z-50 md:hidden flex">
+          <div className="fixed inset-0 bg-black/70 backdrop-blur-xs" onClick={onCloseMobile} />
+          <div className="relative z-10 h-full">{content}</div>
+        </div>
+      )}
+    </>
   );
 };
