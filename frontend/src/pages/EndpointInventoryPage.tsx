@@ -560,7 +560,12 @@ export const EndpointInventoryPage: React.FC = () => {
         )}
       </div>
 
-      <EndpointProfileDrawer device={selectedDevice} onClose={() => setSelectedDevice(null)} />
+      <EndpointProfileDrawer
+        device={selectedDevice}
+        onClose={() => setSelectedDevice(null)}
+        onDeviceUpdated={(updated) => setSelectedDevice(updated)}
+        onSimulationUpdated={() => void loadInventory()}
+      />
     </div>
   );
 };

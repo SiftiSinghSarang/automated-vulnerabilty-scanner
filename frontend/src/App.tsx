@@ -2,8 +2,10 @@ import { useEffect, useState } from 'react';
 import { Sidebar, type NavPage } from './components/Sidebar';
 import { AdAuditPage } from './pages/AdAuditPage';
 import { CloudSecurityPage } from './pages/CloudSecurityPage';
+import { EndpointCompliancePage } from './pages/EndpointCompliancePage';
 import { EndpointInventoryPage } from './pages/EndpointInventoryPage';
 import { EndpointOverviewPage } from './pages/EndpointOverviewPage';
+import { EndpointPoliciesPage } from './pages/EndpointPoliciesPage';
 import { EndpointReservedPage } from './pages/EndpointReservedPage';
 import { FindingsPage } from './pages/FindingsPage';
 import { HistoryPage } from './pages/HistoryPage';
@@ -51,41 +53,20 @@ export function App() {
       case 'endpoint-inventory':
         return <EndpointInventoryPage />;
       case 'endpoint-compliance':
-        return (
-          <EndpointReservedPage
-            title="Device Compliance"
-            description="Benchmark-driven compliance scoring and departmental attestation workflows built atop the 150-endpoint dataset will be delivered in Phase 2."
-            plannedFeatures={[
-              'CIS & corporate baseline control policy matrix across Windows, macOS, and Linux',
-              'Simulated remediation action playbooks & exception expiration tracking',
-              'Department compliance scorecards and executive PDF compliance annex',
-            ]}
-            onNavigate={setActivePage}
-          />
-        );
+        return <EndpointCompliancePage onNavigate={setActivePage} />;
       case 'endpoint-policies':
-        return (
-          <EndpointReservedPage
-            title="Security Policies"
-            description="Simulated MDM / EDR baseline policy builder for Defender, FileVault, LUKS, firewall profiles, and removable media controls will be delivered in Phase 2."
-            plannedFeatures={[
-              'OS-targeted configuration profile templates (Windows, macOS, Linux, Servers)',
-              'What-if policy impact simulation across departments prior to enforcement',
-              'Configuration drift detection against approved baseline profiles',
-            ]}
-            onNavigate={setActivePage}
-          />
-        );
+        return <EndpointPoliciesPage onNavigate={setActivePage} />;
       case 'endpoint-events':
         return (
           <EndpointReservedPage
             title="Security Events"
-            description="Searchable synthetic endpoint event timeline, alert correlation, and defensive triage workflows will be delivered in Phase 2."
+            description="Searchable synthetic endpoint event timeline, alert correlation, and defensive triage workflows will be delivered in Phase 3."
             plannedFeatures={[
               'Full enterprise synthetic event explorer with severity, category, and date filtering',
               'Device timeline inspection for Defender, Gatekeeper, patch, and privilege alerts',
               'Simulated analyst acknowledgement and remediation status tracking',
             ]}
+            phaseLabel="Phase 3"
             onNavigate={setActivePage}
           />
         );

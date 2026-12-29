@@ -446,11 +446,50 @@ export interface EndpointChecklistItem {
   description: string;
 }
 
+export interface EndpointPolicyEvaluation {
+  control_key: string;
+  label: string;
+  enforced: boolean;
+  observed_status: string;
+  state: 'pass' | 'fail' | 'unknown' | 'not_applicable' | 'waived' | string;
+  underlying_state: string;
+  description: string;
+}
+
 export interface EndpointRiskFactor {
   factor: string;
   severity: string;
   points: number;
   detail: string;
+}
+
+export interface ExplainableRiskFactorBreakdown {
+  factor_key: string;
+  label: string;
+  configured_weight_pct: number;
+  effective_weight_pct: number;
+  status: 'pass' | 'fail' | 'unknown' | 'not_applicable' | 'waived' | string;
+  contribution_points: number;
+  severity: string;
+  evidence: string;
+  description: string;
+}
+
+export interface EndpointRiskBreakdown {
+  normalized_score: number;
+  risk_level: string;
+  confirmed_risk_points: number;
+  unknown_risk_points: number;
+  applicable_weight_sum: number;
+  unknown_penalty_ratio: number;
+  not_applicable_count: number;
+  waived_count: number;
+  unknown_count: number;
+  fail_count: number;
+  pass_count: number;
+  experimental_model_notice: string;
+  profile_name: string;
+  factors: ExplainableRiskFactorBreakdown[];
 }
 
 export interface EndpointSecurityEvent {
@@ -488,6 +527,8 @@ export interface EndpointDevice {
   admin_privilege: string;
   simulated_environment: boolean;
   compliance_percentage: number;
+  policy_compliance_percentage?: number;
+  policy_violations?: number;
   applicable_checks: number;
   passed_checks: number;
   unknown_checks: number;
@@ -495,9 +536,16 @@ export interface EndpointDevice {
   protection_status: 'Protected' | 'At Risk' | 'Critical Exposure' | string;
   risk_score: number;
   risk_level: 'Critical' | 'High' | 'Medium' | 'Low' | 'Minimal' | string;
+  baseline_risk_score?: number | null;
+  baseline_compliance_percentage?: number | null;
+  baseline_policy_violations?: number | null;
+  is_simulated_remediated?: boolean;
+  remediated_fields?: string[];
   os_controls: EndpointOsControl[];
   compliance_checklist: EndpointChecklistItem[];
+  policy_evaluations?: EndpointPolicyEvaluation[];
   risk_factors: EndpointRiskFactor[];
+  risk_breakdown?: EndpointRiskBreakdown | null;
   recommendations: string[];
   recent_events: EndpointSecurityEvent[];
 }
@@ -536,4 +584,153 @@ export interface EndpointOverviewData {
   }>;
   recent_events: EndpointSecurityEvent[];
   attention_devices: EndpointDevice[];
+}
+
+export interface PolicyProfile {
+  profile_id: string;
+  profile_name: string;
+  description: string;
+  inactive_threshold_days: number;
+  compliance_pass_threshold: number;
+  treat_unknown_as_risk: boolean;
+  unknown_penalty_ratio: number;
+  controls: Record<string, boolean>;
+  weights: Record<string, number>;
+}
+
+export interface PolicyControlCatalogItem {
+  key: string;
+  label: string;
+  field: string;
+  description: string;
+}
+
+export interface PolicyWeightCatalogItem {
+  key: string;
+  label: string;
+  default_weight: number;
+  description: string;
+}
+
+export interface FleetSummaryMetrics {
+  total_endpoints: number;
+  avg_risk_score: number;
+  avg_compliance_pct: number;
+  total_policy_violations: number;
+  critical_devices: number;
+  high_risk_endpoints: number;
+  compliant_devices: number;
+  partially_compliant_devices: number;
+  non_compliant_devices: number;
+  overall_security_score: number;
+}
+
+export interface PolicyManagerState {
+  simulated_label: string;
+  experimental_model_notice: string;
+  active_policy: PolicyProfile;
+  profiles: PolicyProfile[];
+  control_catalog: PolicyControlCatalogItem[];
+  weight_catalog: PolicyWeightCatalogItem[];
+  fleet_impact: FleetSummaryMetrics;
+}
+
+export interface PolicyConfigUpdatePayload {
+  controls?: Record<string, boolean>;
+  weights?: Record<string, number>;
+  inactive_threshold_days?: number;
+  compliance_pass_threshold?: number;
+  treat_unknown_as_risk?: boolean;
+  unknown_penalty_ratio?: number;
+}
+
+export interface RemediationSimulatePayload {
+  mode: 'individual' | 'bulk';
+  actions: string[];
+  endpoint_ids?: string[];
+  os_filter?: string;
+  department?: string;
+  only_non_compliant?: boolean;
+  only_high_risk?: boolean;
+}
+
+export interface RemediationModifiedDevice {
+  endpoint_id: string;
+  hostname: string;
+  department: string;
+  operating_system: string;
+  before_risk_score: number;
+  after_risk_score: number;
+  risk_reduction: number;
+  before_compliance_pct: number;
+  after_compliance_pct: number;
+  before_violations: number;
+  after_violations: number;
+  remediated_fields: string[];
+}
+
+export interface RemediationHistoryEntry {
+  step_id: string;
+  mode: string;
+  action_summary: string;
+  scope: string;
+  affected_count: number;
+  timestamp: string;
+}
+
+export interface RemediationComparison {
+  simulated_label: string;
+  experimental_model_notice: string;
+  active_profile_name: string;
+  simulation_active: boolean;
+  remediated_endpoints_count: number;
+  can_undo: boolean;
+  undo_depth: number;
+  before: FleetSummaryMetrics;
+  after: FleetSummaryMetrics;
+  deltas: {
+    avg_risk_score_delta: number;
+    avg_compliance_pct_delta: number;
+    total_violations_delta: number;
+    critical_devices_delta: number;
+    high_risk_devices_delta: number;
+    compliant_devices_delta: number;
+  };
+  modified_devices: RemediationModifiedDevice[];
+  history: RemediationHistoryEntry[];
+}
+
+export interface ControlComplianceMatrixItem {
+  control_key: string;
+  label: string;
+  description: string;
+  enforced: boolean;
+  passing_count: number;
+  failing_count: number;
+  unknown_count: number;
+  not_applicable_count: number;
+  waived_count: number;
+  applicable_count: number;
+  violation_count: number;
+  pass_rate_pct: number;
+}
+
+export interface DepartmentComplianceSummary {
+  department: string;
+  device_count: number;
+  avg_compliance_pct: number;
+  baseline_avg_compliance_pct: number;
+  avg_risk_score: number;
+  violations: number;
+  compliant_count: number;
+}
+
+export interface EndpointComplianceDashboard {
+  simulated_label: string;
+  experimental_model_notice: string;
+  active_policy: PolicyProfile;
+  remediation_summary: RemediationComparison;
+  control_matrix: ControlComplianceMatrixItem[];
+  department_breakdown: DepartmentComplianceSummary[];
+  devices: EndpointListResponse;
 }

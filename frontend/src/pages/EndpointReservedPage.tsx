@@ -6,6 +6,7 @@ interface EndpointReservedPageProps {
   title: string;
   description: string;
   plannedFeatures: string[];
+  phaseLabel?: string;
   onNavigate: (page: NavPage) => void;
 }
 
@@ -13,6 +14,7 @@ export const EndpointReservedPage: React.FC<EndpointReservedPageProps> = ({
   title,
   description,
   plannedFeatures,
+  phaseLabel = 'Phase 3',
   onNavigate,
 }) => {
   return (
@@ -20,7 +22,7 @@ export const EndpointReservedPage: React.FC<EndpointReservedPageProps> = ({
       <div className="flex flex-wrap items-center gap-3">
         <h1 className="text-2xl font-bold text-slate-100">{title}</h1>
         <span className="text-xs px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30 font-semibold">
-          Reserved for Phase 2
+          Reserved for {phaseLabel}
         </span>
       </div>
 
@@ -31,7 +33,7 @@ export const EndpointReservedPage: React.FC<EndpointReservedPageProps> = ({
           </div>
           <div>
             <h2 className="text-base font-semibold text-slate-100">
-              Phase 2 Submodule — Architecture Reserved
+              {phaseLabel} Submodule — Architecture Reserved
             </h2>
             <p className="text-sm text-slate-300 mt-1 leading-relaxed">{description}</p>
           </div>
@@ -39,7 +41,7 @@ export const EndpointReservedPage: React.FC<EndpointReservedPageProps> = ({
 
         <div className="bg-slate-900/70 border border-slate-800 rounded-lg p-4 space-y-2">
           <div className="text-xs font-semibold uppercase tracking-wider text-sky-400">
-            Planned Phase 2 Scope
+            Planned {phaseLabel} Scope
           </div>
           <ul className="text-xs text-slate-300 space-y-1.5 list-disc list-inside">
             {plannedFeatures.map((item) => (

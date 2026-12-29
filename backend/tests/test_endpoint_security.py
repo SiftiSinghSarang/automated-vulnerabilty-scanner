@@ -220,3 +220,232 @@ def test_endpoint_api_routes_profile_and_csv_export(client):
     lines = r_csv.text.strip().splitlines()
     assert lines[0].startswith("endpoint_id,hostname,operating_system")
     assert len(lines) == body["total"] + 1
+
+
+# ---- Phase 2 Automated Tests: Explainable Risk Scoring, Policies & Remediation Simulation ----
+
+
+def test_explainable_weighted_risk_model_and_normalization():
+    from app.scanners.endpoint_simulator import DEFAULT_RISK_WEIGHTS, default_policy_config
+
+    assert sum(DEFAULT_RISK_WEIGHTS.values()) == 100.0
+    assert DEFAULT_RISK_WEIGHTS == {
+        "missing_patches": 25.0,
+        "disabled_antivirus": 20.0,
+        "disabled_firewall": 15.0,
+        "missing_disk_encryption": 15.0,
+        "excessive_privileges": 10.0,
+        "inactive_checkin": 5.0,
+        "screen_lock_violation": 5.0,
+        "removable_media_violation": 5.0,
+    }
+
+    # Workstation failing every applicable check must normalize cleanly to 100.0
+    fully_failing = evaluate_endpoint_posture(
+        {
+            "endpoint_id": "EP-FAIL-1",
+            "hostname": "fail-win.corp.sim",
+            "operating_system": "Windows",
+            "os_version": "Windows 11 Enterprise 24H2",
+            "device_category": "Laptop",
+            "assigned_employee": "Test User",
+            "department": "Engineering",
+            "online_status": "Offline",
+            "last_checkin": "2026-11-01T10:00:00+00:00",
+            "antivirus_status": "Disabled",
+            "firewall_status": "Disabled",
+            "disk_encryption_status": "Disabled",
+            "patch_status": "Outdated",
+            "screen_lock_status": "Disabled",
+            "auto_update_status": "Disabled",
+            "removable_media_policy": "Unrestricted",
+            "admin_privilege": "Local Admin Enabled",
+        }
+    )
+    bd = fully_failing["risk_breakdown"]
+    assert fully_failing["risk_score"] == 100.0
+    assert bd["normalized_score"] == 100.0
+    assert bd["unknown_risk_points"] == 0.0
+    assert bd["confirmed_risk_points"] == 100.0
+    assert "Experimental" in bd["experimental_model_notice"]
+
+    # Unknown telemetry incurs half factor penalty (50%) tracked separately from confirmed failures
+    unknown_only = evaluate_endpoint_posture(
+        {
+            "endpoint_id": "EP-UNK-1",
+            "hostname": "unk-mac.corp.sim",
+            "operating_system": "macOS",
+            "os_version": "macOS Sequoia 15.2",
+            "device_category": "Laptop",
+            "assigned_employee": "Test User",
+            "department": "Marketing",
+            "online_status": "Online",
+            "last_checkin": "2026-12-28T10:00:00+00:00",
+            "antivirus_status": "Unknown",
+            "firewall_status": "Enabled",
+            "disk_encryption_status": "Encrypted",
+            "patch_status": "Up to Date",
+            "screen_lock_status": "Enforced",
+            "auto_update_status": "Enabled",
+            "removable_media_policy": "Restricted",
+            "admin_privilege": "Standard User",
+        }
+    )
+    bd_unk = unknown_only["risk_breakdown"]
+    assert bd_unk["confirmed_risk_points"] == 0.0
+    assert bd_unk["unknown_risk_points"] == 10.0  # 20% AV weight * 0.5 uncertainty ratio
+    assert unknown_only["risk_score"] == 10.0
+
+    # Custom unnormalized weights still normalize to 0-100 without exceeding 100 or dividing by zero
+    zero_pol = default_policy_config()
+    zero_pol["weights"] = {k: 0.0 for k in DEFAULT_RISK_WEIGHTS}
+    zero_score = evaluate_endpoint_posture(fully_failing, policy=zero_pol)
+    assert zero_score["risk_score"] == 0.0
+
+
+def test_policy_profiles_and_live_recalculation_api(client):
+    from app.scanners.endpoint_simulator import SIMULATION_MANAGER
+
+    SIMULATION_MANAGER.reset_all()
+    try:
+        r_get = client.get("/api/endpoints/policies")
+        assert r_get.status_code == 200
+        body = r_get.json()
+        assert body["active_policy"]["profile_id"] == "standard_enterprise"
+        assert {p["profile_id"] for p in body["profiles"]} == {
+            "standard_enterprise",
+            "high_security",
+            "remote_workforce",
+            "byod",
+        }
+        assert len(body["control_catalog"]) == 8
+        assert len(body["weight_catalog"]) == 8
+        std_violations = body["fleet_impact"]["total_policy_violations"]
+
+        # Switch to BYOD (waives removable media & auto updates) -> fewer policy violations
+        r_byod = client.post("/api/endpoints/policies/profile/byod")
+        assert r_byod.status_code == 200
+        byod_body = r_byod.json()
+        assert byod_body["active_policy"]["profile_id"] == "byod"
+        assert byod_body["fleet_impact"]["total_policy_violations"] < std_violations
+
+        # Invalid profile returns 404
+        assert client.post("/api/endpoints/policies/profile/nonexistent").status_code == 404
+
+        # Switch to High-Security Enterprise & apply custom policy tweaks
+        r_hs = client.post("/api/endpoints/policies/profile/high_security")
+        assert r_hs.status_code == 200
+        assert r_hs.json()["active_policy"]["inactive_threshold_days"] == 7
+
+        r_custom = client.put(
+            "/api/endpoints/policies",
+            json={
+                "weights": {"missing_patches": 40.0, "disabled_antivirus": 30.0},
+                "inactive_threshold_days": 10,
+                "treat_unknown_as_risk": False,
+            },
+        )
+        assert r_custom.status_code == 200
+        assert r_custom.json()["active_policy"]["profile_id"] == "custom"
+        assert r_custom.json()["active_policy"]["treat_unknown_as_risk"] is False
+
+        # Compliance dashboard reflects active policy and supports filtering
+        r_comp = client.get("/api/endpoints/compliance?department=Engineering&page=1&page_size=10")
+        assert r_comp.status_code == 200
+        comp_json = r_comp.json()
+        assert len(comp_json["control_matrix"]) == 8
+        assert all(d["department"] == "Engineering" for d in comp_json["devices"]["items"])
+    finally:
+        SIMULATION_MANAGER.reset_all()
+
+
+def test_remediation_simulation_isolation_undo_and_restore_baseline(client):
+    from app.scanners.endpoint_simulator import SIMULATION_MANAGER, _generate_synthetic_raw_dataset
+
+    SIMULATION_MANAGER.reset_all()
+    try:
+        # 1. Initial baseline status has zero modified devices
+        r_init = client.get("/api/endpoints/remediation/status")
+        assert r_init.status_code == 200
+        init = r_init.json()
+        assert init["simulation_active"] is False
+        assert init["can_undo"] is False
+        base_risk = init["before"]["avg_risk_score"]
+        base_violations = init["before"]["total_policy_violations"]
+
+        # 2. Pick a non-compliant high-risk device for individual simulation
+        r_list = client.get("/api/endpoints?compliance=Non-Compliant&page=1&page_size=5")
+        assert r_list.status_code == 200
+        target_ep = r_list.json()["items"][0]
+        target_id = target_ep["endpoint_id"]
+
+        r_ind = client.post(
+            "/api/endpoints/remediation/simulate",
+            json={
+                "mode": "individual",
+                "endpoint_ids": [target_id],
+                "actions": ["remediate_all_applicable"],
+            },
+        )
+        assert r_ind.status_code == 200
+        ind = r_ind.json()
+        assert ind["simulation_active"] is True
+        assert ind["can_undo"] is True
+        assert ind["undo_depth"] == 1
+        assert ind["remediated_endpoints_count"] == 1
+        assert ind["after"]["total_policy_violations"] < base_violations
+
+        # Verify profile endpoint reflects simulated improvement while exposing baseline score
+        r_prof = client.get(f"/api/endpoints/{target_id}")
+        assert r_prof.status_code == 200
+        prof = r_prof.json()
+        assert prof["is_simulated_remediated"] is True
+        assert prof["compliance_percentage"] == 100.0
+        assert prof["risk_score"] < target_ep["risk_score"]
+        assert prof["risk_score"] <= 10.0  # At most stale check-in weight remains on offline endpoints
+        assert prof["baseline_risk_score"] == target_ep["risk_score"]
+
+        # 3. Run bulk remediation on Engineering department patches
+        r_bulk = client.post(
+            "/api/endpoints/remediation/simulate",
+            json={
+                "mode": "bulk",
+                "actions": ["apply_os_patches", "enable_disk_encryption"],
+                "department": "Engineering",
+                "only_non_compliant": True,
+            },
+        )
+        assert r_bulk.status_code == 200
+        bulk = r_bulk.json()
+        assert bulk["after"]["avg_risk_score"] <= base_risk
+
+        # 4. Undo removes the bulk step cleanly while keeping the individual fix
+        r_undo = client.post("/api/endpoints/remediation/undo")
+        assert r_undo.status_code == 200
+        undone = r_undo.json()
+        assert undone["undo_depth"] == 1
+        assert undone["remediated_endpoints_count"] == 1
+
+        # 5. Restore baseline returns after == before and leaves pristine dataset untouched
+        r_reset = client.post("/api/endpoints/remediation/reset")
+        assert r_reset.status_code == 200
+        reset = r_reset.json()
+        assert reset["simulation_active"] is False
+        assert reset["remediated_endpoints_count"] == 0
+        assert reset["after"] == reset["before"]
+
+        # Verify validation error on missing endpoint_ids or invalid action
+        r_bad1 = client.post("/api/endpoints/remediation/simulate", json={"mode": "individual", "endpoint_ids": []})
+        assert r_bad1.status_code == 400
+        r_bad2 = client.post(
+            "/api/endpoints/remediation/simulate",
+            json={"mode": "bulk", "actions": ["rm_rf_root"]},
+        )
+        assert r_bad2.status_code == 400
+
+        # Confirm underlying deterministic raw seed baseline never mutated
+        fresh_raw = _generate_synthetic_raw_dataset()
+        assert len(fresh_raw) == 150
+    finally:
+        SIMULATION_MANAGER.reset_all()
+

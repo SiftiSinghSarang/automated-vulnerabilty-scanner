@@ -65,13 +65,13 @@ const ENDPOINT_NAV_ITEMS: Array<{
   id: NavPage;
   label: string;
   icon: React.ComponentType<{ className?: string }>;
-  reserved?: boolean;
+  reservedLabel?: string;
 }> = [
   { id: 'endpoint-overview', label: 'Endpoint Overview', icon: MonitorCheck },
   { id: 'endpoint-inventory', label: 'Device Inventory', icon: Laptop },
-  { id: 'endpoint-compliance', label: 'Device Compliance', icon: ClipboardCheck, reserved: true },
-  { id: 'endpoint-policies', label: 'Security Policies', icon: FileCog, reserved: true },
-  { id: 'endpoint-events', label: 'Security Events', icon: BellRing, reserved: true },
+  { id: 'endpoint-compliance', label: 'Device Compliance', icon: ClipboardCheck },
+  { id: 'endpoint-policies', label: 'Security Policies', icon: FileCog },
+  { id: 'endpoint-events', label: 'Security Events', icon: BellRing, reservedLabel: 'Ph 3' },
 ];
 
 export const Sidebar: React.FC<SidebarProps> = ({ activePage, onSelect, apiHealthy }) => {
@@ -139,9 +139,9 @@ export const Sidebar: React.FC<SidebarProps> = ({ activePage, onSelect, apiHealt
                       <Icon className="w-4 h-4 shrink-0" />
                       <span className="truncate">{item.label}</span>
                     </span>
-                    {item.reserved && (
+                    {item.reservedLabel && (
                       <span className="text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-400 border border-slate-700 shrink-0">
-                        Ph 2
+                        {item.reservedLabel}
                       </span>
                     )}
                   </button>

@@ -8,6 +8,7 @@ import type {
   CloudAssessmentResult,
   CloudSampleInfo,
   DashboardOverview,
+  EndpointComplianceDashboard,
   EndpointDevice,
   EndpointListResponse,
   EndpointOverviewData,
@@ -16,6 +17,10 @@ import type {
   GeneratedReport,
   NmapReconResult,
   PassiveAnalysisResult,
+  PolicyConfigUpdatePayload,
+  PolicyManagerState,
+  RemediationComparison,
+  RemediationSimulatePayload,
   SoftwareCveMatchResult,
   SubdomainDiscoveryResult,
   VulnerabilitySearchResult,
@@ -185,4 +190,46 @@ export const api = {
     const suffix = qs.toString() ? `?${qs.toString()}` : '';
     return `${API_BASE}/api/endpoints/export.csv${suffix}`;
   },
+
+  getEndpointCompliance: (params: Record<string, string | number | undefined>) => {
+    const qs = new URLSearchParams();
+    Object.entries(params).forEach(([k, v]) => {
+      if (v !== undefined && v !== '') qs.set(k, String(v));
+    });
+    const suffix = qs.toString() ? `?${qs.toString()}` : '';
+    return requestJson<EndpointComplianceDashboard>(`/api/endpoints/compliance${suffix}`);
+  },
+
+  getEndpointPolicies: () => requestJson<PolicyManagerState>('/api/endpoints/policies'),
+
+  updateEndpointPolicies: (payload: PolicyConfigUpdatePayload) =>
+    requestJson<PolicyManagerState>('/api/endpoints/policies', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    }),
+
+  applyEndpointPolicyProfile: (profileId: string) =>
+    requestJson<PolicyManagerState>(`/api/endpoints/policies/profile/${encodeURIComponent(profileId)}`, {
+      method: 'POST',
+    }),
+
+  getRemediationStatus: () => requestJson<RemediationComparison>('/api/endpoints/remediation/status'),
+
+  simulateRemediation: (payload: RemediationSimulatePayload) =>
+    requestJson<RemediationComparison>('/api/endpoints/remediation/simulate', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    }),
+
+  undoRemediation: () =>
+    requestJson<RemediationComparison>('/api/endpoints/remediation/undo', {
+      method: 'POST',
+    }),
+
+  resetRemediationBaseline: () =>
+    requestJson<RemediationComparison>('/api/endpoints/remediation/reset', {
+      method: 'POST',
+    }),
 };
