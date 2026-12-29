@@ -449,3 +449,151 @@ def test_remediation_simulation_isolation_undo_and_restore_baseline(client):
     finally:
         SIMULATION_MANAGER.reset_all()
 
+
+# ---- Phase 3 Automated Tests: Simulated EDR, Correlation, Kanban & Reports ----
+
+
+def test_edr_540_event_generation_reproducibility_and_categories():
+    from app.scanners.edr_simulator import (
+        ALERT_CATEGORIES,
+        EDR_SEED,
+        TOTAL_SYNTHETIC_EVENTS,
+        _generate_synthetic_edr_events,
+    )
+
+    ev1 = _generate_synthetic_edr_events(seed=EDR_SEED, total_events=TOTAL_SYNTHETIC_EVENTS)
+    ev2 = _generate_synthetic_edr_events(seed=EDR_SEED, total_events=TOTAL_SYNTHETIC_EVENTS)
+
+    assert len(ev1) == 540
+    assert len(ev1) >= 500
+    assert ev1 == ev2
+
+    observed_cats = {e["category"] for e in ev1}
+    assert set(ALERT_CATEGORIES) == observed_cats
+    assert all(e["detect_latency_minutes"] >= 1 for e in ev1)
+    assert all(e["endpoint_id"].startswith("EP-") for e in ev1)
+
+
+def test_edr_correlation_windows_and_duplicate_suppression():
+    from app.scanners.edr_simulator import _IMMUTABLE_EDR_EVENTS, _correlate_events
+
+    inc_tight, st_tight = _correlate_events(list(_IMMUTABLE_EDR_EVENTS), time_window_minutes=15, deduplicate_alerts=True)
+    inc_wide, st_wide = _correlate_events(list(_IMMUTABLE_EDR_EVENTS), time_window_minutes=240, deduplicate_alerts=True)
+    inc_nodedup, st_nodedup = _correlate_events(list(_IMMUTABLE_EDR_EVENTS), time_window_minutes=60, deduplicate_alerts=False)
+
+    assert st_tight["raw_event_count"] == 540
+    assert st_tight["suppressed_duplicates"] > 0
+    assert st_nodedup["suppressed_duplicates"] == 0
+    assert st_wide["incident_count"] <= st_tight["incident_count"]
+    assert len(inc_wide) > 0
+    assert all("correlation_reason" in inc and len(inc["raw_events"]) >= 1 for inc in inc_nodedup[:10])
+
+
+def test_edr_status_transitions_response_actions_isolation_and_timeline(client):
+    from app.scanners.edr_simulator import EDR_MANAGER
+
+    EDR_MANAGER.reset_all()
+    try:
+        r_ov = client.get("/api/endpoints/edr/overview")
+        assert r_ov.status_code == 200
+        ov = r_ov.json()
+        assert ov["kpis"]["total_security_alerts"] == 540
+        assert ov["kpis"]["mttd_minutes"] > 0
+        assert ov["kpis"]["mttr_minutes"] > 0
+
+        # Pick a New incident for full lifecycle verification
+        new_list = ov["kanban_board"]["New"]
+        assert len(new_list) > 0
+        inc_id = new_list[0]["incident_id"]
+        ep_id = new_list[0]["endpoint_id"]
+
+        # Validated status transition blocks illegal skip (New -> Remediated directly)
+        r_illegal = client.post(f"/api/endpoints/edr/incidents/{inc_id}/transition", json={"status": "Remediated"})
+        assert r_illegal.status_code == 400
+
+        # Step-by-step response actions & timeline progression
+        assert client.post(f"/api/endpoints/edr/incidents/{inc_id}/action", json={"action": "acknowledge"}).status_code == 200
+        assert client.post(f"/api/endpoints/edr/incidents/{inc_id}/action", json={"action": "assign_analyst", "analyst": "A. Nair (IR Lead)"}).status_code == 200
+        assert client.post(f"/api/endpoints/edr/incidents/{inc_id}/action", json={"action": "start_investigation"}).status_code == 200
+
+        r_iso = client.post(f"/api/endpoints/edr/incidents/{inc_id}/action", json={"action": "isolate_endpoint"})
+        assert r_iso.status_code == 200
+        iso_inc = r_iso.json()
+        assert iso_inc["isolated_endpoint"] is True
+        assert iso_inc["status"] == "Contained"
+
+        # Verify simulated isolation count updated in dashboard overview
+        r_ov2 = client.get("/api/endpoints/edr/overview")
+        assert ep_id in {i["endpoint_id"] for i in r_ov2.json()["kanban_board"]["Contained"]}
+        assert r_ov2.json()["kpis"]["simulated_isolated_endpoints"] >= 1
+
+        # Quarantine, add note, restore endpoint, resolve incident
+        assert client.post(f"/api/endpoints/edr/incidents/{inc_id}/action", json={"action": "quarantine_file"}).status_code == 200
+        assert client.post(f"/api/endpoints/edr/incidents/{inc_id}/action", json={"action": "add_note", "note": "Verified malicious hash offline."}).status_code == 200
+        r_rest = client.post(f"/api/endpoints/edr/incidents/{inc_id}/action", json={"action": "restore_endpoint"})
+        assert r_rest.status_code == 200
+        assert r_rest.json()["isolated_endpoint"] is False
+        assert r_rest.json()["status"] == "Remediated"
+
+        r_res = client.post(f"/api/endpoints/edr/incidents/{inc_id}/action", json={"action": "resolve_incident"})
+        assert r_res.status_code == 200
+        closed_inc = r_res.json()
+        assert closed_inc["status"] == "Closed"
+        assert all(stage["completed"] is True for stage in closed_inc["timeline"])
+
+        # Mark false positive workflow on a second New incident
+        inc2_id = ov["kanban_board"]["New"][1]["incident_id"]
+        r_fp = client.post(f"/api/endpoints/edr/incidents/{inc2_id}/action", json={"action": "mark_false_positive"})
+        assert r_fp.status_code == 200
+        assert r_fp.json()["false_positive"] is True
+        assert r_fp.json()["status"] == "Closed"
+    finally:
+        EDR_MANAGER.reset_all()
+
+
+def test_edr_pdf_csv_exports_demo_scenarios_and_reset(client):
+    from app.scanners.edr_simulator import EDR_MANAGER
+
+    EDR_MANAGER.reset_all()
+    try:
+        ov = client.get("/api/endpoints/edr/overview").json()
+        inc_id = ov["incidents"]["items"][0]["incident_id"]
+
+        # PDF export check
+        r_pdf = client.get(f"/api/endpoints/edr/incidents/{inc_id}/report.pdf")
+        assert r_pdf.status_code == 200
+        assert "application/pdf" in r_pdf.headers["content-type"]
+        assert r_pdf.content.startswith(b"%PDF-")
+        assert len(r_pdf.content) > 1000
+
+        # Filtered CSV export check
+        r_csv = client.get("/api/endpoints/edr/events/export.csv?os=macOS")
+        assert r_csv.status_code == 200
+        assert "text/csv" in r_csv.headers["content-type"]
+        lines = r_csv.text.strip().splitlines()
+        assert lines[0].startswith("event_id,timestamp,detected_at")
+        assert len(lines) > 20
+
+        # Demo scenario timed step injection & reset
+        r_step = client.post("/api/endpoints/edr/demo/step", json={"scenario_id": "ransomware_chain"})
+        assert r_step.status_code == 200
+        step_body = r_step.json()
+        assert step_body["current_step"] == 1
+        assert step_body["overview"]["kpis"]["total_security_alerts"] == 541
+
+        # Correlation config update
+        r_corr = client.put("/api/endpoints/edr/correlation", json={"time_window_minutes": 120, "deduplicate_alerts": False})
+        assert r_corr.status_code == 200
+        assert r_corr.json()["correlation_config"]["time_window_minutes"] == 120
+
+        # Full reset restores 540 events and 60m dedup ON baseline
+        r_reset = client.post("/api/endpoints/edr/reset")
+        assert r_reset.status_code == 200
+        reset_body = r_reset.json()
+        assert reset_body["kpis"]["total_security_alerts"] == 540
+        assert reset_body["correlation_config"]["time_window_minutes"] == 60
+        assert reset_body["correlation_config"]["deduplicate_alerts"] is True
+    finally:
+        EDR_MANAGER.reset_all()
+
+

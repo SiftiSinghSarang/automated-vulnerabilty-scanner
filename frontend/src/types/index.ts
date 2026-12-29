@@ -734,3 +734,152 @@ export interface EndpointComplianceDashboard {
   department_breakdown: DepartmentComplianceSummary[];
   devices: EndpointListResponse;
 }
+
+export interface EdrRawEvent {
+  event_id: string;
+  timestamp: string;
+  detected_at: string;
+  detect_latency_minutes: number;
+  endpoint_id: string;
+  hostname: string;
+  assigned_employee: string;
+  department: string;
+  operating_system: string;
+  category: string;
+  severity: string;
+  detection_source: string;
+  signature_key: string;
+  title: string;
+  detail: string;
+  artifact: string;
+  recommended_action: string;
+  is_demo_injected?: boolean;
+}
+
+export interface EdrTimelineStage {
+  stage_key: string;
+  label: string;
+  timestamp: string | null;
+  completed: boolean;
+  color: string;
+  detail: string;
+}
+
+export interface EdrIncidentHistoryEntry {
+  timestamp: string;
+  actor: string;
+  action: string;
+  detail: string;
+}
+
+export interface EdrAnalystNote {
+  timestamp: string;
+  author: string;
+  note: string;
+}
+
+export type EdrIncidentStatus = 'New' | 'Investigating' | 'Contained' | 'Remediated' | 'Closed' | string;
+
+export interface EdrIncident {
+  incident_id: string;
+  correlation_key: string;
+  timestamp: string;
+  last_event_timestamp: string;
+  detected_at: string;
+  detect_latency_minutes: number;
+  endpoint_id: string;
+  hostname: string;
+  assigned_employee: string;
+  department: string;
+  operating_system: string;
+  category: string;
+  categories: string[];
+  severity: string;
+  detection_source: string;
+  title: string;
+  status: EdrIncidentStatus;
+  assigned_analyst: string;
+  acknowledged: boolean;
+  isolated_endpoint: boolean;
+  quarantined_files: string[];
+  false_positive: boolean;
+  recommended_action: string;
+  recommendations: string[];
+  correlation_reason: string;
+  raw_event_count: number;
+  deduped_alert_count: number;
+  suppressed_duplicates: number;
+  raw_events: EdrRawEvent[];
+  timeline: EdrTimelineStage[];
+  analyst_notes: EdrAnalystNote[];
+  response_history: EdrIncidentHistoryEntry[];
+  contained_at: string | null;
+  resolved_at: string | null;
+  is_demo_incident: boolean;
+}
+
+export interface EdrDemoScenarioMeta {
+  scenario_id: string;
+  title: string;
+  description: string;
+  total_steps: number;
+}
+
+export interface EdrDashboardData {
+  simulated_label: string;
+  educational_disclaimer: string;
+  correlation_config: {
+    time_window_minutes: number;
+    deduplicate_alerts: boolean;
+    raw_event_count: number;
+    deduped_alert_count: number;
+    suppressed_duplicates: number;
+    incident_count: number;
+  };
+  kpis: {
+    total_security_alerts: number;
+    deduplicated_alerts: number;
+    suppressed_duplicates: number;
+    total_incidents: number;
+    critical_incidents: number;
+    active_investigations: number;
+    resolved_incidents: number;
+    simulated_isolated_endpoints: number;
+    mttd_minutes: number;
+    mttr_minutes: number;
+    endpoint_protection_coverage_pct: number;
+  };
+  charts: {
+    severity_distribution: Array<{ severity: string; count: number; color: string }>;
+    incidents_trend_30d: Array<{ date: string; incidents: number; critical_high: number }>;
+    alerts_by_os: Array<{ name: string; count: number; color: string }>;
+    alerts_by_department: Array<{ department: string; count: number }>;
+    resolution_trend_30d: Array<{ date: string; opened: number; resolved: number }>;
+    endpoint_security_status: Array<{ status: string; count: number; color: string }>;
+  };
+  kanban_counts: Record<string, number>;
+  kanban_board: Record<string, EdrIncident[]>;
+  incidents: {
+    total: number;
+    page: number;
+    page_size: number;
+    total_pages: number;
+    items: EdrIncident[];
+  };
+  analysts: string[];
+  categories: string[];
+  demo_state: {
+    active_scenario_id: string | null;
+    current_step: number;
+    scenarios: EdrDemoScenarioMeta[];
+  };
+}
+
+export interface EdrEventListResponse {
+  simulated_label: string;
+  total: number;
+  page: number;
+  page_size: number;
+  total_pages: number;
+  items: EdrRawEvent[];
+}

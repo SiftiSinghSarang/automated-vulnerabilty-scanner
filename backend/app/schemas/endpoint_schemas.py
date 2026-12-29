@@ -205,3 +205,26 @@ class EndpointComplianceDashboardResponse(BaseModel):
     control_matrix: List[Dict[str, Any]]
     department_breakdown: List[Dict[str, Any]]
     devices: EndpointListResponse
+
+
+class EdrCorrelationConfigRequest(BaseModel):
+    time_window_minutes: Optional[int] = Field(default=None, ge=5, le=1440)
+    deduplicate_alerts: Optional[bool] = None
+
+
+class EdrResponseActionRequest(BaseModel):
+    action: str = Field(max_length=40)
+    analyst: str = Field(default="", max_length=64)
+    note: str = Field(default="", max_length=500)
+
+
+class EdrStatusTransitionRequest(BaseModel):
+    status: str = Field(max_length=32)
+    note: str = Field(default="", max_length=500)
+    actor: str = Field(default="SOC Analyst", max_length=64)
+
+
+class EdrDemoStepRequest(BaseModel):
+    scenario_id: str = Field(max_length=48)
+    step_index: Optional[int] = Field(default=None, ge=1, le=20)
+

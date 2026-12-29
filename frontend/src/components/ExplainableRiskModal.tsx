@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import {
   CheckCircle2,
   FlaskConical,
@@ -58,6 +58,14 @@ const STATUS_META: Record<
 };
 
 export const ExplainableRiskModal: React.FC<ExplainableRiskModalProps> = ({ device, onClose }) => {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
+
   if (!device || !device.risk_breakdown) return null;
   const bd = device.risk_breakdown;
 

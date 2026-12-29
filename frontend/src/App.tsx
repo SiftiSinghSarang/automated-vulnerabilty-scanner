@@ -3,10 +3,10 @@ import { Sidebar, type NavPage } from './components/Sidebar';
 import { AdAuditPage } from './pages/AdAuditPage';
 import { CloudSecurityPage } from './pages/CloudSecurityPage';
 import { EndpointCompliancePage } from './pages/EndpointCompliancePage';
+import { EndpointEventsPage } from './pages/EndpointEventsPage';
 import { EndpointInventoryPage } from './pages/EndpointInventoryPage';
 import { EndpointOverviewPage } from './pages/EndpointOverviewPage';
 import { EndpointPoliciesPage } from './pages/EndpointPoliciesPage';
-import { EndpointReservedPage } from './pages/EndpointReservedPage';
 import { FindingsPage } from './pages/FindingsPage';
 import { HistoryPage } from './pages/HistoryPage';
 import { MethodologyPage } from './pages/MethodologyPage';
@@ -57,19 +57,7 @@ export function App() {
       case 'endpoint-policies':
         return <EndpointPoliciesPage onNavigate={setActivePage} />;
       case 'endpoint-events':
-        return (
-          <EndpointReservedPage
-            title="Security Events"
-            description="Searchable synthetic endpoint event timeline, alert correlation, and defensive triage workflows will be delivered in Phase 3."
-            plannedFeatures={[
-              'Full enterprise synthetic event explorer with severity, category, and date filtering',
-              'Device timeline inspection for Defender, Gatekeeper, patch, and privilege alerts',
-              'Simulated analyst acknowledgement and remediation status tracking',
-            ]}
-            phaseLabel="Phase 3"
-            onNavigate={setActivePage}
-          />
-        );
+        return <EndpointEventsPage />;
       case 'findings':
         return <FindingsPage />;
       case 'vulnerabilities':

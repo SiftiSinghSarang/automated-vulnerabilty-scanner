@@ -645,7 +645,48 @@ export const EndpointCompliancePage: React.FC<EndpointCompliancePageProps> = ({ 
           </form>
         </div>
 
-        <div className="overflow-x-auto">
+        {/* Mobile Stacked Compliance Cards */}
+        <div className="space-y-3 md:hidden">
+          {data.devices.items.map((ep) => (
+            <div key={ep.endpoint_id} className="bg-slate-900/70 border border-slate-800 rounded-xl p-3.5 text-xs space-y-2.5">
+              <div className="flex items-start justify-between gap-2">
+                <button type="button" onClick={() => setSelectedDevice(ep)} className="text-left cursor-pointer">
+                  <div className="font-semibold text-sky-300">{ep.hostname}</div>
+                  <div className="text-[11px] font-mono text-slate-500">{ep.endpoint_id} • {ep.operating_system} • {ep.department}</div>
+                </button>
+                <span className={`px-2 py-0.5 rounded-full border text-[10px] font-medium shrink-0 ${COMP_BADGE[ep.compliance_status] || ''}`}>
+                  {ep.compliance_status}
+                </span>
+              </div>
+              <div className="flex items-center justify-between text-[11px] font-mono text-slate-300">
+                <span>Compliance: <strong>{ep.compliance_percentage}%</strong></span>
+                <span>Violations: <strong>{ep.policy_violations ?? 0}</strong></span>
+                <span className={RISK_TEXT[ep.risk_level] || ''}>Risk: {ep.risk_score}</span>
+              </div>
+              <div className="flex items-center gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={() => setWhyDevice(ep)}
+                  className="flex-1 inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-md bg-purple-500/15 text-purple-200 border border-purple-500/40 text-[11px] font-medium cursor-pointer"
+                >
+                  <HelpCircle className="w-3 h-3" /> Why this score?
+                </button>
+                {ep.compliance_status !== 'Compliant' && (
+                  <button
+                    type="button"
+                    disabled={simBusy}
+                    onClick={() => void handleSingleQuickFix(ep.endpoint_id)}
+                    className="flex-1 inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-md bg-sky-600 text-white text-[11px] font-medium cursor-pointer"
+                  >
+                    <CheckCircle2 className="w-3 h-3" /> Simulate Fix
+                  </button>
+                )}
+              </div>
+            </div>
+          ))}
+        </div>
+
+        <div className="overflow-x-auto hidden md:block">
           <table className="w-full text-xs text-left">
             <thead>
               <tr className="text-slate-400 border-b border-slate-800">

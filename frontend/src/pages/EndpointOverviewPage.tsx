@@ -114,19 +114,42 @@ export const EndpointOverviewPage: React.FC<EndpointOverviewPageProps> = ({ onNa
             Dynamically computed posture telemetry across {data.total_endpoints} reproducible fictional enterprise devices (Windows, macOS, Linux &amp; Servers).
           </p>
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2">
           <button
+            type="button"
             onClick={() => void loadOverview()}
-            className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-sm text-slate-200 border border-slate-700 cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-slate-200 border border-slate-700 cursor-pointer"
           >
-            <RefreshCw className="w-4 h-4" />
+            <RefreshCw className="w-3.5 h-3.5" />
             Refresh
           </button>
           <button
+            type="button"
             onClick={() => onNavigate('endpoint-inventory')}
-            className="px-4 py-2 rounded-lg bg-sky-600 hover:bg-sky-500 text-sm font-medium text-white cursor-pointer"
+            className="px-3.5 py-2 rounded-lg bg-sky-600 hover:bg-sky-500 text-xs font-semibold text-white cursor-pointer"
           >
-            Explore Device Inventory
+            Device Inventory
+          </button>
+          <button
+            type="button"
+            onClick={() => onNavigate('endpoint-compliance')}
+            className="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-medium text-slate-200 border border-slate-700 cursor-pointer"
+          >
+            Compliance &amp; Simulator
+          </button>
+          <button
+            type="button"
+            onClick={() => onNavigate('endpoint-policies')}
+            className="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-medium text-slate-200 border border-slate-700 cursor-pointer"
+          >
+            Policies
+          </button>
+          <button
+            type="button"
+            onClick={() => onNavigate('endpoint-events')}
+            className="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-medium text-sky-300 border border-sky-500/30 cursor-pointer"
+          >
+            Simulated EDR
           </button>
         </div>
       </div>
@@ -334,7 +357,26 @@ export const EndpointOverviewPage: React.FC<EndpointOverviewPageProps> = ({ onNa
         <div className="bg-[#0f172a] border border-slate-800 rounded-xl p-5">
           <h2 className="text-base font-semibold text-slate-100">Department-Wise Security Comparison</h2>
           <p className="text-xs text-slate-400 mt-0.5">Average compliance %, risk score, and high-risk endpoints per department</p>
-          <div className="mt-3 overflow-x-auto">
+          {/* Mobile Cards for Department Comparison */}
+          <div className="mt-3 space-y-2.5 sm:hidden">
+            {data.department_comparison.map((dept) => (
+              <div key={dept.department} className="bg-slate-900/70 border border-slate-800 rounded-lg p-3 text-xs space-y-1.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-semibold text-slate-100">{dept.department}</span>
+                  <span className="font-mono text-slate-400">{dept.device_count} devices</span>
+                </div>
+                <div className="flex items-center justify-between text-[11px]">
+                  <span className="text-slate-400">Compliance: <strong className="text-sky-300 font-mono">{dept.avg_compliance_pct}%</strong></span>
+                  <span className="text-slate-400">Risk: <strong className="text-slate-200 font-mono">{dept.avg_risk_score}</strong></span>
+                  <span className={dept.high_risk_count > 0 ? 'text-red-300 font-mono' : 'text-emerald-300 font-mono'}>
+                    High Risk: {dept.high_risk_count}
+                  </span>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <div className="mt-3 overflow-x-auto hidden sm:block">
             <table className="w-full text-left text-xs">
               <thead>
                 <tr className="border-b border-slate-800 text-slate-400">

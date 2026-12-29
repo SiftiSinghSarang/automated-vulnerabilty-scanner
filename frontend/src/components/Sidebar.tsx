@@ -71,7 +71,7 @@ const ENDPOINT_NAV_ITEMS: Array<{
   { id: 'endpoint-inventory', label: 'Device Inventory', icon: Laptop },
   { id: 'endpoint-compliance', label: 'Device Compliance', icon: ClipboardCheck },
   { id: 'endpoint-policies', label: 'Security Policies', icon: FileCog },
-  { id: 'endpoint-events', label: 'Security Events', icon: BellRing, reservedLabel: 'Ph 3' },
+  { id: 'endpoint-events', label: 'Security Events', icon: BellRing },
 ];
 
 export const Sidebar: React.FC<SidebarProps> = ({ activePage, onSelect, apiHealthy }) => {

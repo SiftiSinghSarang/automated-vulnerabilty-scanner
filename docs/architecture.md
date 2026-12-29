@@ -15,6 +15,7 @@ VulnScope follows a modular, layered client-server architecture designed to sepa
   - *Module E (`cloud_scanner.py`)*: Static policy auditor for synthetic AWS JSON configurations.
   - *Module H (`ad_auditor.py`)*: Authenticated, read-only LDAPv3 (`read_only=True`) Active Directory asset discovery and security auditing against `ad-lab-dc`.
   - *Module I (`nmap_scanner.py`)*: Injection-safe (`shell=False`) Nmap (`-sT -sV`) open/closed/filtered port & version scanner paired with passive subdomain discovery (`subdomain_discovery_service.py`).
+  - *Module J (`endpoint_simulator.py` & `edr_simulator.py` — v3.0)*: Deterministic 150-endpoint compliance, explainable normalized 0–100 risk engine (`25/20/15/15/10/5/5/5` experimental weights), isolated remediation simulator, and 540-event synthetic EDR with time-window alert correlation, duplicate suppression, Kanban incident board, and ReportLab PDF exports (plus browser-native static demo parity in `frontend/src/services/endpointBrowserSim.ts`).
 - **Vulnerability Intelligence (`backend/app/services/nvd_service.py`)**: Queries NIST NVD API v2.0 with local SQLite caching, rate-limit throttling, offline demo fixture fallback, and confidence-tagged software-version-to-CVE matching (`/api/vulnerabilities/match`).
 - **Risk Assessment Engine (`backend/app/risk/engine.py`)**: Assigns unique IDs, maps severity tiers, separates official CVSS v3.x scores from internal risk scores, and calculates posture ratings.
 - **Report Generator (`backend/app/reports/pdf_generator.py`)**: Generates multi-page ReportLab PDF reports, CSV exports, and JSON exports.
@@ -49,6 +50,7 @@ flowchart LR
     ModI <--> ModD
     ModG --> DB
     ModD <--> DB
+    API --> ModJ["Module J: Endpoint Compliance & Simulated EDR (v3.0)"]
     API --> Reports["ReportLab PDF / CSV / JSON Exporter"]
     Reports --> DB
 
