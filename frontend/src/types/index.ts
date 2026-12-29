@@ -431,3 +431,109 @@ export interface SubdomainDiscoveryResult {
   domain_tree: DomainTreeNode;
   created_at: string;
 }
+
+export interface EndpointOsControl {
+  name: string;
+  status: string;
+  state: 'pass' | 'fail' | 'unknown' | 'not_applicable' | string;
+  detail: string;
+}
+
+export interface EndpointChecklistItem {
+  control: string;
+  status: string;
+  state: 'pass' | 'fail' | 'unknown' | 'not_applicable' | string;
+  description: string;
+}
+
+export interface EndpointRiskFactor {
+  factor: string;
+  severity: string;
+  points: number;
+  detail: string;
+}
+
+export interface EndpointSecurityEvent {
+  event_id: string;
+  endpoint_id: string;
+  hostname: string;
+  department: string;
+  operating_system: string;
+  severity: string;
+  title: string;
+  detail: string;
+  timestamp: string;
+}
+
+export interface EndpointDevice {
+  endpoint_id: string;
+  hostname: string;
+  operating_system: 'Windows' | 'macOS' | 'Linux' | string;
+  os_version: string;
+  device_category: string;
+  assigned_employee: string;
+  department: string;
+  online_status: 'Online' | 'Offline' | string;
+  last_checkin: string;
+  days_inactive: number;
+  is_inactive: boolean;
+  antivirus_status: string;
+  firewall_status: string;
+  disk_encryption_status: string;
+  patch_status: string;
+  screen_lock_status: string;
+  auto_update_status: string;
+  removable_media_policy: string;
+  gatekeeper_status: string;
+  admin_privilege: string;
+  simulated_environment: boolean;
+  compliance_percentage: number;
+  applicable_checks: number;
+  passed_checks: number;
+  unknown_checks: number;
+  compliance_status: 'Compliant' | 'Partially Compliant' | 'Non-Compliant' | string;
+  protection_status: 'Protected' | 'At Risk' | 'Critical Exposure' | string;
+  risk_score: number;
+  risk_level: 'Critical' | 'High' | 'Medium' | 'Low' | 'Minimal' | string;
+  os_controls: EndpointOsControl[];
+  compliance_checklist: EndpointChecklistItem[];
+  risk_factors: EndpointRiskFactor[];
+  recommendations: string[];
+  recent_events: EndpointSecurityEvent[];
+}
+
+export interface EndpointListResponse {
+  simulated_label: string;
+  total: number;
+  page: number;
+  page_size: number;
+  total_pages: number;
+  items: EndpointDevice[];
+}
+
+export interface EndpointOverviewData {
+  simulated_label: string;
+  total_endpoints: number;
+  compliant_devices: number;
+  partially_compliant_devices: number;
+  non_compliant_devices: number;
+  high_risk_endpoints: number;
+  antivirus_coverage_pct: number;
+  firewall_coverage_pct: number;
+  disk_encryption_coverage_pct: number;
+  patch_compliance_pct: number;
+  inactive_devices: number;
+  overall_security_score: number;
+  os_distribution: Array<{ name: string; value: number; color: string }>;
+  risk_distribution: Array<{ level: string; count: number; color: string }>;
+  compliance_trend_30d: Array<{ date: string; compliant_pct: number; avg_compliance_pct: number }>;
+  department_comparison: Array<{
+    department: string;
+    device_count: number;
+    avg_compliance_pct: number;
+    avg_risk_score: number;
+    high_risk_count: number;
+  }>;
+  recent_events: EndpointSecurityEvent[];
+  attention_devices: EndpointDevice[];
+}

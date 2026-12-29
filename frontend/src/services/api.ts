@@ -8,6 +8,9 @@ import type {
   CloudAssessmentResult,
   CloudSampleInfo,
   DashboardOverview,
+  EndpointDevice,
+  EndpointListResponse,
+  EndpointOverviewData,
   Finding,
   FindingStatus,
   GeneratedReport,
@@ -159,4 +162,27 @@ export const api = {
     }),
 
   listSubdomainHistory: () => requestJson<SubdomainDiscoveryResult[]>('/api/recon/subdomains/history'),
+
+  getEndpointOverview: () => requestJson<EndpointOverviewData>('/api/endpoints/overview'),
+
+  listEndpoints: (params: Record<string, string | number | undefined>) => {
+    const qs = new URLSearchParams();
+    Object.entries(params).forEach(([k, v]) => {
+      if (v !== undefined && v !== '') qs.set(k, String(v));
+    });
+    const suffix = qs.toString() ? `?${qs.toString()}` : '';
+    return requestJson<EndpointListResponse>(`/api/endpoints${suffix}`);
+  },
+
+  getEndpointProfile: (endpointId: string) =>
+    requestJson<EndpointDevice>(`/api/endpoints/${encodeURIComponent(endpointId)}`),
+
+  getEndpointExportCsvUrl: (params: Record<string, string | undefined>) => {
+    const qs = new URLSearchParams();
+    Object.entries(params).forEach(([k, v]) => {
+      if (v) qs.set(k, v);
+    });
+    const suffix = qs.toString() ? `?${qs.toString()}` : '';
+    return `${API_BASE}/api/endpoints/export.csv${suffix}`;
+  },
 };

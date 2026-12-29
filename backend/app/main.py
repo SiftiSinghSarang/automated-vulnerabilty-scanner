@@ -11,6 +11,7 @@ from app.api.routes import (
     assessments,
     cloud,
     dashboard,
+    endpoints,
     findings,
     health,
     passive,
@@ -74,3 +75,4 @@ app.include_router(reports.router)
 app.include_router(passive.router)
 app.include_router(ad.router)
 app.include_router(recon.router)
+app.include_router(endpoints.router)
