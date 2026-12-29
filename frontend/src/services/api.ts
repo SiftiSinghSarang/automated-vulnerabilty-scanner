@@ -14,6 +14,7 @@ import {
   SECURE_AWS_SAMPLE,
   SIMULATED_CVE_DATABASE,
 } from '../data/demoData';
+import { browserEndpointSim } from './endpointBrowserSim';
 import type {
   AdAuditRequest,
   AdAuditResult,
@@ -24,12 +25,24 @@ import type {
   CloudAssessmentResult,
   CloudSampleInfo,
   DashboardOverview,
+  EdrDashboardData,
+  EdrEventListResponse,
+  EdrIncident,
+  EdrRawEvent,
+  EndpointComplianceDashboard,
+  EndpointDevice,
+  EndpointListResponse,
+  EndpointOverviewData,
   Finding,
   FindingStatus,
   GeneratedReport,
   NmapPortResult,
   NmapReconResult,
   PassiveAnalysisResult,
+  PolicyConfigUpdatePayload,
+  PolicyManagerState,
+  RemediationComparison,
+  RemediationSimulatePayload,
   SeverityLevel,
   SoftwareCveMatchItem,
   SoftwareCveMatchResult,
@@ -1520,5 +1533,94 @@ export const api = {
     link.click();
     link.remove();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
+  },
+
+  // ---- v3.0 Endpoint Security, Device Compliance & Simulated EDR (Client-Side) ----
+  getEndpointOverview: (): Promise<EndpointOverviewData> =>
+    Promise.resolve(browserEndpointSim.getOverview()),
+
+  listEndpoints: (params: Record<string, string | number | undefined>): Promise<EndpointListResponse> =>
+    Promise.resolve(browserEndpointSim.listEndpoints(params)),
+
+  getEndpointProfile: (endpointId: string): Promise<EndpointDevice> =>
+    Promise.resolve(browserEndpointSim.getEndpointProfile(endpointId)),
+
+  getEndpointExportCsvUrl: (_params?: Record<string, string | undefined>): string => {
+    void _params;
+    return `data:text/csv;charset=utf-8,${encodeURIComponent(browserEndpointSim.buildEndpointsCsv())}`;
+  },
+
+  getEndpointCompliance: (params: Record<string, string | number | undefined>): Promise<EndpointComplianceDashboard> =>
+    Promise.resolve(browserEndpointSim.getComplianceDashboard(params)),
+
+  getEndpointPolicies: (): Promise<PolicyManagerState> =>
+    Promise.resolve(browserEndpointSim.getPolicies()),
+
+  updateEndpointPolicies: (payload: PolicyConfigUpdatePayload): Promise<PolicyManagerState> =>
+    Promise.resolve(browserEndpointSim.updatePolicies(payload)),
+
+  applyEndpointPolicyProfile: (profileId: string): Promise<PolicyManagerState> =>
+    Promise.resolve(browserEndpointSim.applyProfile(profileId)),
+
+  getRemediationStatus: (): Promise<RemediationComparison> =>
+    Promise.resolve(browserEndpointSim.getRemediationComparison()),
+
+  simulateRemediation: (payload: RemediationSimulatePayload): Promise<RemediationComparison> =>
+    Promise.resolve(browserEndpointSim.simulateRemediation(payload)),
+
+  undoRemediation: (): Promise<RemediationComparison> =>
+    Promise.resolve(browserEndpointSim.undoRemediation()),
+
+  resetRemediationBaseline: (): Promise<RemediationComparison> =>
+    Promise.resolve(browserEndpointSim.resetRemediationBaseline()),
+
+  getEdrOverview: (params: Record<string, string | number | undefined>): Promise<EdrDashboardData> =>
+    Promise.resolve(browserEndpointSim.getEdrOverview(params)),
+
+  updateEdrCorrelation: (payload: { time_window_minutes?: number; deduplicate_alerts?: boolean }): Promise<EdrDashboardData> =>
+    Promise.resolve(browserEndpointSim.updateCorrelation(payload)),
+
+  getEdrIncident: (incidentId: string): Promise<EdrIncident> => {
+    const ov = browserEndpointSim.getEdrOverview({});
+    const match = Object.values(ov.kanban_board).flat().find((i) => i.incident_id === incidentId);
+    if (!match) return Promise.reject(new Error(`Simulated incident '${incidentId}' not found.`));
+    return Promise.resolve(match);
+  },
+
+  performEdrAction: (incidentId: string, payload: { action: string; analyst?: string; note?: string }): Promise<EdrIncident> =>
+    Promise.resolve(browserEndpointSim.performAction(incidentId, payload)),
+
+  transitionEdrIncident: (incidentId: string, payload: { status: string; note?: string; actor?: string }): Promise<EdrIncident> =>
+    Promise.resolve(browserEndpointSim.transitionIncident(incidentId, payload.status)),
+
+  getEdrIncidentPdfUrl: (incidentId: string): string =>
+    `data:text/plain;charset=utf-8,${encodeURIComponent(`VulnScope Portfolio Demo — Simulated EDR Incident Report (${incidentId})\nAll data is synthetic client-side simulation.`)}`,
+
+  listEdrEvents: (params: Record<string, string | number | undefined>): Promise<EdrEventListResponse> =>
+    Promise.resolve(browserEndpointSim.listEdrEvents(params)),
+
+  getEdrEventsCsvUrl: (_params?: Record<string, string | undefined>): string => {
+    void _params;
+    return `data:text/csv;charset=utf-8,${encodeURIComponent(browserEndpointSim.buildEndpointsCsv())}`;
+  },
+
+  stepEdrDemo: (scenarioId: string): Promise<{
+    scenario_id: string;
+    title: string;
+    current_step: number;
+    total_steps: number;
+    completed: boolean;
+    injected_event: EdrRawEvent | null;
+    overview: EdrDashboardData;
+  }> => Promise.resolve(browserEndpointSim.stepDemo(scenarioId)),
+
+  resetEdrDemo: (): Promise<EdrDashboardData> => {
+    browserEndpointSim.resetAll();
+    return Promise.resolve(browserEndpointSim.getEdrOverview({}));
+  },
+
+  resetEdrAll: (): Promise<EdrDashboardData> => {
+    browserEndpointSim.resetAll();
+    return Promise.resolve(browserEndpointSim.getEdrOverview({}));
   },
 };

@@ -431,3 +431,455 @@ export interface SubdomainDiscoveryResult {
   domain_tree: DomainTreeNode;
   created_at: string;
 }
+
+export interface EndpointOsControl {
+  name: string;
+  status: string;
+  state: 'pass' | 'fail' | 'unknown' | 'not_applicable' | string;
+  detail: string;
+}
+
+export interface EndpointChecklistItem {
+  control: string;
+  status: string;
+  state: 'pass' | 'fail' | 'unknown' | 'not_applicable' | string;
+  description: string;
+}
+
+export interface EndpointPolicyEvaluation {
+  control_key: string;
+  label: string;
+  enforced: boolean;
+  observed_status: string;
+  state: 'pass' | 'fail' | 'unknown' | 'not_applicable' | 'waived' | string;
+  underlying_state: string;
+  description: string;
+}
+
+export interface EndpointRiskFactor {
+  factor: string;
+  severity: string;
+  points: number;
+  detail: string;
+}
+
+export interface ExplainableRiskFactorBreakdown {
+  factor_key: string;
+  label: string;
+  configured_weight_pct: number;
+  effective_weight_pct: number;
+  status: 'pass' | 'fail' | 'unknown' | 'not_applicable' | 'waived' | string;
+  contribution_points: number;
+  severity: string;
+  evidence: string;
+  description: string;
+}
+
+export interface EndpointRiskBreakdown {
+  normalized_score: number;
+  risk_level: string;
+  confirmed_risk_points: number;
+  unknown_risk_points: number;
+  applicable_weight_sum: number;
+  unknown_penalty_ratio: number;
+  not_applicable_count: number;
+  waived_count: number;
+  unknown_count: number;
+  fail_count: number;
+  pass_count: number;
+  experimental_model_notice: string;
+  profile_name: string;
+  factors: ExplainableRiskFactorBreakdown[];
+}
+
+export interface EndpointSecurityEvent {
+  event_id: string;
+  endpoint_id: string;
+  hostname: string;
+  department: string;
+  operating_system: string;
+  severity: string;
+  title: string;
+  detail: string;
+  timestamp: string;
+}
+
+export interface EndpointDevice {
+  endpoint_id: string;
+  hostname: string;
+  operating_system: 'Windows' | 'macOS' | 'Linux' | string;
+  os_version: string;
+  device_category: string;
+  assigned_employee: string;
+  department: string;
+  online_status: 'Online' | 'Offline' | string;
+  last_checkin: string;
+  days_inactive: number;
+  is_inactive: boolean;
+  antivirus_status: string;
+  firewall_status: string;
+  disk_encryption_status: string;
+  patch_status: string;
+  screen_lock_status: string;
+  auto_update_status: string;
+  removable_media_policy: string;
+  gatekeeper_status: string;
+  admin_privilege: string;
+  simulated_environment: boolean;
+  compliance_percentage: number;
+  policy_compliance_percentage?: number;
+  policy_violations?: number;
+  applicable_checks: number;
+  passed_checks: number;
+  unknown_checks: number;
+  compliance_status: 'Compliant' | 'Partially Compliant' | 'Non-Compliant' | string;
+  protection_status: 'Protected' | 'At Risk' | 'Critical Exposure' | string;
+  risk_score: number;
+  risk_level: 'Critical' | 'High' | 'Medium' | 'Low' | 'Minimal' | string;
+  baseline_risk_score?: number | null;
+  baseline_compliance_percentage?: number | null;
+  baseline_policy_violations?: number | null;
+  is_simulated_remediated?: boolean;
+  remediated_fields?: string[];
+  os_controls: EndpointOsControl[];
+  compliance_checklist: EndpointChecklistItem[];
+  policy_evaluations?: EndpointPolicyEvaluation[];
+  risk_factors: EndpointRiskFactor[];
+  risk_breakdown?: EndpointRiskBreakdown | null;
+  recommendations: string[];
+  recent_events: EndpointSecurityEvent[];
+}
+
+export interface EndpointListResponse {
+  simulated_label: string;
+  total: number;
+  page: number;
+  page_size: number;
+  total_pages: number;
+  items: EndpointDevice[];
+}
+
+export interface EndpointOverviewData {
+  simulated_label: string;
+  total_endpoints: number;
+  compliant_devices: number;
+  partially_compliant_devices: number;
+  non_compliant_devices: number;
+  high_risk_endpoints: number;
+  antivirus_coverage_pct: number;
+  firewall_coverage_pct: number;
+  disk_encryption_coverage_pct: number;
+  patch_compliance_pct: number;
+  inactive_devices: number;
+  overall_security_score: number;
+  os_distribution: Array<{ name: string; value: number; color: string }>;
+  risk_distribution: Array<{ level: string; count: number; color: string }>;
+  compliance_trend_30d: Array<{ date: string; compliant_pct: number; avg_compliance_pct: number }>;
+  department_comparison: Array<{
+    department: string;
+    device_count: number;
+    avg_compliance_pct: number;
+    avg_risk_score: number;
+    high_risk_count: number;
+  }>;
+  recent_events: EndpointSecurityEvent[];
+  attention_devices: EndpointDevice[];
+}
+
+export interface PolicyProfile {
+  profile_id: string;
+  profile_name: string;
+  description: string;
+  inactive_threshold_days: number;
+  compliance_pass_threshold: number;
+  treat_unknown_as_risk: boolean;
+  unknown_penalty_ratio: number;
+  controls: Record<string, boolean>;
+  weights: Record<string, number>;
+}
+
+export interface PolicyControlCatalogItem {
+  key: string;
+  label: string;
+  field: string;
+  description: string;
+}
+
+export interface PolicyWeightCatalogItem {
+  key: string;
+  label: string;
+  default_weight: number;
+  description: string;
+}
+
+export interface FleetSummaryMetrics {
+  total_endpoints: number;
+  avg_risk_score: number;
+  avg_compliance_pct: number;
+  total_policy_violations: number;
+  critical_devices: number;
+  high_risk_endpoints: number;
+  compliant_devices: number;
+  partially_compliant_devices: number;
+  non_compliant_devices: number;
+  overall_security_score: number;
+}
+
+export interface PolicyManagerState {
+  simulated_label: string;
+  experimental_model_notice: string;
+  active_policy: PolicyProfile;
+  profiles: PolicyProfile[];
+  control_catalog: PolicyControlCatalogItem[];
+  weight_catalog: PolicyWeightCatalogItem[];
+  fleet_impact: FleetSummaryMetrics;
+}
+
+export interface PolicyConfigUpdatePayload {
+  controls?: Record<string, boolean>;
+  weights?: Record<string, number>;
+  inactive_threshold_days?: number;
+  compliance_pass_threshold?: number;
+  treat_unknown_as_risk?: boolean;
+  unknown_penalty_ratio?: number;
+}
+
+export interface RemediationSimulatePayload {
+  mode: 'individual' | 'bulk';
+  actions: string[];
+  endpoint_ids?: string[];
+  os_filter?: string;
+  department?: string;
+  only_non_compliant?: boolean;
+  only_high_risk?: boolean;
+}
+
+export interface RemediationModifiedDevice {
+  endpoint_id: string;
+  hostname: string;
+  department: string;
+  operating_system: string;
+  before_risk_score: number;
+  after_risk_score: number;
+  risk_reduction: number;
+  before_compliance_pct: number;
+  after_compliance_pct: number;
+  before_violations: number;
+  after_violations: number;
+  remediated_fields: string[];
+}
+
+export interface RemediationHistoryEntry {
+  step_id: string;
+  mode: string;
+  action_summary: string;
+  scope: string;
+  affected_count: number;
+  timestamp: string;
+}
+
+export interface RemediationComparison {
+  simulated_label: string;
+  experimental_model_notice: string;
+  active_profile_name: string;
+  simulation_active: boolean;
+  remediated_endpoints_count: number;
+  can_undo: boolean;
+  undo_depth: number;
+  before: FleetSummaryMetrics;
+  after: FleetSummaryMetrics;
+  deltas: {
+    avg_risk_score_delta: number;
+    avg_compliance_pct_delta: number;
+    total_violations_delta: number;
+    critical_devices_delta: number;
+    high_risk_devices_delta: number;
+    compliant_devices_delta: number;
+  };
+  modified_devices: RemediationModifiedDevice[];
+  history: RemediationHistoryEntry[];
+}
+
+export interface ControlComplianceMatrixItem {
+  control_key: string;
+  label: string;
+  description: string;
+  enforced: boolean;
+  passing_count: number;
+  failing_count: number;
+  unknown_count: number;
+  not_applicable_count: number;
+  waived_count: number;
+  applicable_count: number;
+  violation_count: number;
+  pass_rate_pct: number;
+}
+
+export interface DepartmentComplianceSummary {
+  department: string;
+  device_count: number;
+  avg_compliance_pct: number;
+  baseline_avg_compliance_pct: number;
+  avg_risk_score: number;
+  violations: number;
+  compliant_count: number;
+}
+
+export interface EndpointComplianceDashboard {
+  simulated_label: string;
+  experimental_model_notice: string;
+  active_policy: PolicyProfile;
+  remediation_summary: RemediationComparison;
+  control_matrix: ControlComplianceMatrixItem[];
+  department_breakdown: DepartmentComplianceSummary[];
+  devices: EndpointListResponse;
+}
+
+export interface EdrRawEvent {
+  event_id: string;
+  timestamp: string;
+  detected_at: string;
+  detect_latency_minutes: number;
+  endpoint_id: string;
+  hostname: string;
+  assigned_employee: string;
+  department: string;
+  operating_system: string;
+  category: string;
+  severity: string;
+  detection_source: string;
+  signature_key: string;
+  title: string;
+  detail: string;
+  artifact: string;
+  recommended_action: string;
+  is_demo_injected?: boolean;
+}
+
+export interface EdrTimelineStage {
+  stage_key: string;
+  label: string;
+  timestamp: string | null;
+  completed: boolean;
+  color: string;
+  detail: string;
+}
+
+export interface EdrIncidentHistoryEntry {
+  timestamp: string;
+  actor: string;
+  action: string;
+  detail: string;
+}
+
+export interface EdrAnalystNote {
+  timestamp: string;
+  author: string;
+  note: string;
+}
+
+export type EdrIncidentStatus = 'New' | 'Investigating' | 'Contained' | 'Remediated' | 'Closed' | string;
+
+export interface EdrIncident {
+  incident_id: string;
+  correlation_key: string;
+  timestamp: string;
+  last_event_timestamp: string;
+  detected_at: string;
+  detect_latency_minutes: number;
+  endpoint_id: string;
+  hostname: string;
+  assigned_employee: string;
+  department: string;
+  operating_system: string;
+  category: string;
+  categories: string[];
+  severity: string;
+  detection_source: string;
+  title: string;
+  status: EdrIncidentStatus;
+  assigned_analyst: string;
+  acknowledged: boolean;
+  isolated_endpoint: boolean;
+  quarantined_files: string[];
+  false_positive: boolean;
+  recommended_action: string;
+  recommendations: string[];
+  correlation_reason: string;
+  raw_event_count: number;
+  deduped_alert_count: number;
+  suppressed_duplicates: number;
+  raw_events: EdrRawEvent[];
+  timeline: EdrTimelineStage[];
+  analyst_notes: EdrAnalystNote[];
+  response_history: EdrIncidentHistoryEntry[];
+  contained_at: string | null;
+  resolved_at: string | null;
+  is_demo_incident: boolean;
+}
+
+export interface EdrDemoScenarioMeta {
+  scenario_id: string;
+  title: string;
+  description: string;
+  total_steps: number;
+}
+
+export interface EdrDashboardData {
+  simulated_label: string;
+  educational_disclaimer: string;
+  correlation_config: {
+    time_window_minutes: number;
+    deduplicate_alerts: boolean;
+    raw_event_count: number;
+    deduped_alert_count: number;
+    suppressed_duplicates: number;
+    incident_count: number;
+  };
+  kpis: {
+    total_security_alerts: number;
+    deduplicated_alerts: number;
+    suppressed_duplicates: number;
+    total_incidents: number;
+    critical_incidents: number;
+    active_investigations: number;
+    resolved_incidents: number;
+    simulated_isolated_endpoints: number;
+    mttd_minutes: number;
+    mttr_minutes: number;
+    endpoint_protection_coverage_pct: number;
+  };
+  charts: {
+    severity_distribution: Array<{ severity: string; count: number; color: string }>;
+    incidents_trend_30d: Array<{ date: string; incidents: number; critical_high: number }>;
+    alerts_by_os: Array<{ name: string; count: number; color: string }>;
+    alerts_by_department: Array<{ department: string; count: number }>;
+    resolution_trend_30d: Array<{ date: string; opened: number; resolved: number }>;
+    endpoint_security_status: Array<{ status: string; count: number; color: string }>;
+  };
+  kanban_counts: Record<string, number>;
+  kanban_board: Record<string, EdrIncident[]>;
+  incidents: {
+    total: number;
+    page: number;
+    page_size: number;
+    total_pages: number;
+    items: EdrIncident[];
+  };
+  analysts: string[];
+  categories: string[];
+  demo_state: {
+    active_scenario_id: string | null;
+    current_step: number;
+    scenarios: EdrDemoScenarioMeta[];
+  };
+}
+
+export interface EdrEventListResponse {
+  simulated_label: string;
+  total: number;
+  page: number;
+  page_size: number;
+  total_pages: number;
+  items: EdrRawEvent[];
+}

@@ -1,14 +1,21 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   Activity,
+  BellRing,
   BookOpen,
   Building2,
+  ChevronDown,
+  ChevronRight,
+  ClipboardCheck,
   Cloud,
   ExternalLink,
+  FileCog,
   FileText,
   Globe,
   History,
+  Laptop,
   LayoutDashboard,
+  MonitorCheck,
   PlusCircle,
   Radar,
   ShieldAlert,
@@ -22,6 +29,11 @@ export type NavPage =
   | 'recon'
   | 'passive'
   | 'ad'
+  | 'endpoint-overview'
+  | 'endpoint-inventory'
+  | 'endpoint-compliance'
+  | 'endpoint-policies'
+  | 'endpoint-events'
   | 'findings'
   | 'vulnerabilities'
   | 'cloud'
@@ -53,12 +65,25 @@ const NAV_ITEMS: Array<{ id: NavPage; label: string; icon: React.ComponentType<{
   { id: 'methodology', label: 'About & Methodology', icon: BookOpen },
 ];
 
+const ENDPOINT_NAV_ITEMS: Array<{
+  id: NavPage;
+  label: string;
+  icon: React.ComponentType<{ className?: string }>;
+}> = [
+  { id: 'endpoint-overview', label: 'Endpoint Overview', icon: MonitorCheck },
+  { id: 'endpoint-inventory', label: 'Device Inventory', icon: Laptop },
+  { id: 'endpoint-compliance', label: 'Device Compliance', icon: ClipboardCheck },
+  { id: 'endpoint-policies', label: 'Security Policies', icon: FileCog },
+  { id: 'endpoint-events', label: 'Security Events', icon: BellRing },
+];
+
 export const Sidebar: React.FC<SidebarProps> = ({
   activePage,
   onSelect,
   mobileOpen = false,
   onCloseMobile,
 }) => {
+  const [endpointOpen, setEndpointOpen] = useState(true);
   const handleSelect = (page: NavPage) => {
     onSelect(page);
     onCloseMobile?.();
@@ -106,6 +131,41 @@ export const Sidebar: React.FC<SidebarProps> = ({
             </button>
           );
         })}
+
+        {/* Endpoint Security Navigation Section */}
+        <div className="pt-2 mt-2 border-t border-slate-800/70">
+          <button
+            type="button"
+            onClick={() => setEndpointOpen((prev) => !prev)}
+            className="w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs font-semibold uppercase tracking-wider text-sky-400 hover:bg-slate-800/50 cursor-pointer"
+          >
+            <span>Endpoint Security</span>
+            {endpointOpen ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronRight className="w-3.5 h-3.5" />}
+          </button>
+
+          {endpointOpen && (
+            <div className="mt-1 space-y-1 pl-2">
+              {ENDPOINT_NAV_ITEMS.map((item) => {
+                const Icon = item.icon;
+                const active = activePage === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    onClick={() => handleSelect(item.id)}
+                    className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition-colors cursor-pointer ${
+                      active
+                        ? 'bg-sky-500/15 text-sky-300 border border-sky-500/30'
+                        : 'text-slate-400 hover:text-slate-100 hover:bg-slate-800/60 border border-transparent'
+                    }`}
+                  >
+                    <Icon className="w-4 h-4 shrink-0" />
+                    <span className="truncate">{item.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </div>
       </nav>
 
       <div className="p-4 border-t border-slate-800/80 text-xs space-y-3">
