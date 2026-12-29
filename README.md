@@ -1,14 +1,14 @@
-# VulnScope v2.0 — Automated Vulnerability Assessment & Risk Analysis Platform
+# VulnScope v3.0 — Automated Vulnerability Assessment, Endpoint Security & Simulated EDR Platform
 
 [![Live Demo](https://img.shields.io/badge/Live%20Demo-Render-0EA5E9?style=for-the-badge&logo=render&logoColor=white)](https://vulnscope-demo.onrender.com)
 [![GitHub CI](https://img.shields.io/badge/Branch-main-1E293B?style=for-the-badge&logo=github)](https://github.com/SiftiSinghSarang/automated-vulnerabilty-scanner)
 
 > **Live Interactive Portfolio Demo:** **[https://vulnscope-demo.onrender.com](https://vulnscope-demo.onrender.com)**  
-> The hosted Render demo (deployed from the [`public-demo`](https://github.com/SiftiSinghSarang/automated-vulnerabilty-scanner/tree/public-demo) branch) runs purely client-side using **simulated security data** so reviewers can safely explore all 9 dashboard views, simulated scans, passive OSINT, cloud audits, and report exports without live network scanning. This `main` branch contains the **full authorized laboratory implementation** (Python 3.12, FastAPI, SQLite, ReportLab, NIST NVD integration, and Docker Compose lab).
+> The hosted Render demo (deployed from the [`public-demo`](https://github.com/SiftiSinghSarang/automated-vulnerabilty-scanner/tree/public-demo) branch) runs purely client-side using **simulated security data** so reviewers can safely explore all dashboard views, simulated scans, passive OSINT, cloud audits, endpoint security simulations, and report exports without live network scanning. This main repository contains the **full authorized laboratory implementation** (Python 3.12, FastAPI, SQLite, ReportLab, NIST NVD integration, isolated OpenLDAP AD lab, Docker Compose, and deterministic 150-endpoint & 540-event EDR simulators).
 
-**VulnScope** is a defensive cybersecurity assessment, passive OSINT reconnaissance, cloud configuration auditing, and risk analysis platform built for controlled laboratory environments and security engineering education.
+**VulnScope v3.0** is a comprehensive defensive cybersecurity assessment, passive OSINT reconnaissance, cloud & Active Directory auditing, **Endpoint Security & Device Compliance**, and **Simulated Endpoint Detection & Response (EDR)** platform built for controlled laboratory environments and security engineering education.
 
-Designed with **Python 3.12**, **FastAPI**, **React + TypeScript**, **SQLAlchemy / SQLite**, **Recharts**, **ReportLab**, and **Docker (ARM64)**, VulnScope demonstrates secure software development, network/TLS protocol diagnostics, cloud least-privilege auditing, and transparent risk scoring.
+Designed with **Python 3.12**, **FastAPI**, **React 18 + TypeScript**, **SQLAlchemy / SQLite**, **Recharts**, **ReportLab**, and **Docker (ARM64)**, VulnScope v3.0 unites protocol-level telemetry, CVE intelligence, IAM governance, explainable weighted endpoint risk scoring (`0–100`), and SOC incident response correlation inside a single 15-view enterprise interface.
 
 ---
 
@@ -44,7 +44,9 @@ VulnScope solves these problems through strict server-side authorization enforce
 | **Module G: Passive Website Analysis (OSINT)** | Public domain lookup (`google.com`, `github.com`) via Google DNS-over-HTTPS, `crt.sh` Certificate Transparency logs, and contextual NVD feeds | Sends **zero packets to target host**; rejects IPs, `localhost`, `.local`, `.internal`; labels output as `Passive Observation (Not Confirmed Vulnerabilities)` |
 | **Module H: Active Directory Auditing** | Authenticated read-only LDAPv3 asset discovery & security auditing in an isolated `vulnscope.lab` AD-compatible OpenLDAP lab (`DCs`, users, groups, nested OUs, GPOs, domain trusts, password policy) | Enforces `validate_authorized_ldap_target()`, `ldap3` `read_only=True` bind (`svc-vulnscope-ro`), ACL blocking `userPassword`, and detects Kerberoasting, AS-REP Roasting, unconstrained delegation & SID filtering gaps |
 | **Module I: Network Recon & Subdomain Discovery** | Authorized Docker **Nmap** (`-sT -sV`) open/closed/filtered service scanning + passive `crt.sh` & DoH subdomain discovery with interactive domain tree | Prevents command injection (`shell=False`, `--` end-of-options, `defusedxml`), enforces lab-only IP pinning, and distinguishes `Verified Current` vs `Historical / Unresolved` subdomains |
-| **Reporting & Posture Tracking** | Multi-page ReportLab PDF reports, RFC-4180 CSV exports, JSON exports, and side-by-side historical assessment comparisons | Neutralizes CSV formula injection (`CWE-1236`), escapes XML in PDFs, and enforces path-traversal checks on report downloads |
+| **Module J: Endpoint Security & Device Compliance (v3.0)** | Manages `150` reproducible fictional endpoints (Windows/macOS/Linux/Servers across 6 departments), 4 enterprise policy profiles, 8 configurable policies, normalized `0–100` experimental weighted risk scoring (`"Why this score?"`), and an isolated Remediation Simulator | Separates `Unknown` telemetry uncertainty (`50%` factor weight) from `Not Applicable`/Waived exclusion (`ZeroDivisionError`-safe); sparse remediation overlay with step **Undo** & **Restore Baseline**; browser-native static demo engine (`VITE_STATIC_DEMO=true`) |
+| **Module K: Simulated EDR & Incident Response (v3.0)** | Generates `540` reproducible synthetic alerts across 8 threat categories with configurable time-window correlation, duplicate alert suppression, 7-stage timelines, validated 5-column Kanban board, ReportLab PDF & CSV exports, and timed demo attack playback | Purely in-memory application simulation — zero OS commands executed, zero host telemetry agents installed, zero real files or network interfaces modified |
+| **Reporting & Posture Tracking** | Multi-page ReportLab PDF reports (Vulnerability & EDR Incident PDFs), RFC-4180 CSV exports, JSON exports, and side-by-side historical assessment comparisons | Neutralizes CSV formula injection (`CWE-1236`), escapes XML in PDFs, and enforces path-traversal checks on report downloads |
 
 ---
 
@@ -73,13 +75,15 @@ flowchart LR
         Orch --> Risk["Risk Engine (Module F)"]
     end
 
-    subgraph Modules["Assessment & Intelligence Modules"]
+    subgraph Modules["Assessment, Endpoint & EDR Modules"]
         Orch --> ModABC["Modules A/B/C (Network, Web, TLS)"]
         Orch --> ModE["Module E (Synthetic AWS Auditor)"]
         AuthGuard --> ModH["Module H (Read-Only AD Auditor)"]
         AuthGuard --> ModI["Module I (Nmap Recon)"]
         PassiveGuard --> ModG["Module G + Subdomains (DoH + crt.sh)"]
         API --> ModD["Module D (NIST NVD + Version CVE Matcher)"]
+        API --> ModJ["Module J (150-Endpoint Compliance & Policy Sim)"]
+        API --> ModK["Module K (540-Event Simulated EDR & Correlation)"]
     end
 
     Risk --> DB[("SQLite Database")]
@@ -88,6 +92,7 @@ flowchart LR
     ModG --> DB
     ModD <--> DB
     API --> Reports["ReportLab PDF / CSV / JSON"]
+    ModK --> Reports
 
     ModABC -.->|"Loopback / Lab Scope Only"| Lab["Demo Lab (insecure-app, secure-app, demo-tls)"]
     ModI -.->|"Loopback / Lab Scope Only"| Lab
@@ -104,7 +109,39 @@ Further diagrams (Execution Workflow, Data Flow, full Database ER Diagram, and T
 
 Captured from the live Docker Compose deployment at `http://127.0.0.1:5173`:
 
-### Overview Dashboard (v2.0 Integrated 11-View Platform)
+### Endpoint Security Overview (v3.0 — 150 Simulated Enterprise Endpoints)
+Dynamic posture KPIs (`150` hosts across `6` departments), OS distribution donut, risk distribution chart, 30-day compliance trend, department security comparison, and quick cross-module navigation.
+![Endpoint Security Overview v3.0](screenshots/vulnscope-v3-endpoint-overview.png)
+
+### Device Inventory & Searchable Fleet Controls (v3.0)
+Multi-filterable, sortable, paginated inventory supporting global search, 6 simultaneous filters, CWE-1236 formula-safe CSV export, and slide-over Windows/macOS/Linux OS-specific profile drawers.
+![Device Inventory v3.0](screenshots/vulnscope-v3-device-inventory.png)
+
+### Device Compliance & Bulk Remediation Simulator (v3.0)
+8-control policy compliance matrix, before-vs-after bulk & individual hardening simulator (`Undo` & `Restore Baseline`), department compliance chart, and compliance table.
+![Device Compliance Simulator v3.0](screenshots/vulnscope-v3-device-compliance.png)
+
+### Explainable Endpoint Risk Scoring ("Why this score?", v3.0)
+Visual factor attribution modal normalizing 8 experimental weights (`25/20/15/15/10/5/5/5`) from `0–100` while separating confirmed failures from `Unknown` telemetry uncertainty and excluding `Not Applicable` / Policy-Waived controls.
+![Explainable Risk Scoring Modal v3.0](screenshots/vulnscope-v3-explainable-risk.png)
+
+### Security Policy Manager (v3.0)
+One-click switching across `Standard Enterprise`, `High-Security Enterprise`, `Remote Workforce`, and `BYOD` profiles alongside configurable policy toggles and custom normalized weight sliders.
+![Security Policy Manager v3.0](screenshots/vulnscope-v3-security-policies.png)
+
+### Simulated EDR Security Operations & Demo Player (v3.0 — 540 Synthetic Events)
+Dynamic SOC operations KPIs (`540` baseline alerts, MTTD, MTTR, simulated isolated hosts), 6 Recharts visualizations, configurable time-window correlation & duplicate suppression, and timed attack-chain simulation player.
+![Simulated EDR Operations Dashboard v3.0](screenshots/vulnscope-v3-edr-dashboard.png)
+
+### EDR Incident Investigation Timeline & Response Drawer (v3.0)
+7-stage colour-coded chronological investigation timeline, correlation rationale with expandable original raw events, analyst notes, all 8 simulated response actions, and ReportLab PDF export.
+![EDR Incident Timeline Drawer v3.0](screenshots/vulnscope-v3-edr-timeline.png)
+
+### Incident Management Kanban Board (v3.0)
+Validated 5-column incident workflow (`New`, `Investigating`, `Contained`, `Remediated`, `Closed`) enforcing lifecycle status transitions cleanly.
+![EDR Kanban Board v3.0](screenshots/vulnscope-v3-edr-kanban.png)
+
+### Overview Dashboard (Integrated Security Posture)
 Real-time KPIs, severity distribution donut chart, historical risk trend, recent assessment activity (including Active Directory LDAP runs & Web/Network checks), and top recurring issues.
 ![Overview Dashboard v2.0](screenshots/vulnscope-v2-overview.png)
 
@@ -176,16 +213,25 @@ npm install
 npm run dev
 ```
 
+### Option C: Browser-Only Static Demo Mode (Render Compatibility)
+All v3.0 Endpoint Security, Device Compliance, Security Policy, Remediation Simulator, and Simulated EDR capabilities run natively inside the browser when built with `VITE_STATIC_DEMO=true` (`frontend/src/services/endpointBrowserSim.ts`):
+```bash
+cd frontend
+VITE_STATIC_DEMO=true npm run build
+```
+
 For full operations, demo lab commands without Docker, and troubleshooting, see [docs/deployment.md](docs/deployment.md).
 
 ---
 
-## 8. Security Assessment Methodology
+## 8. Security Assessment, Endpoint Risk & Incident Response Methodology
 
 1. **Observed Evidence vs. Inferred Risk**: Every finding stores exact observed technical artifacts (HTTP headers, X.509 certificate fields, open socket endpoints, or JSON policy statements) separately from inferred security impact and remediation guidance.
 2. **Official CVSS vs. Internal Risk Score**: Official CVSS v3.x scores are populated only for CVE advisories retrieved from NIST NVD. Configuration and cloud posture checks keep `cvss_score = null` and compute an `internal_risk_score` (`0.0–10.0`) weighted by severity tier and observation confidence.
-3. **Contextual Header & Certificate Rules**: Missing CSP or framing headers are weighted higher on HTML applications than pure JSON APIs; HSTS is only expected on HTTPS endpoints per RFC 6797; local self-signed development certificates are clearly separated from expired, mismatched, or weak-key certificates.
-4. **Passive vs. Active Boundary**: Detailed architectural and legal distinctions between passive OSINT and active assessments are documented in [docs/passive-vs-active.md](docs/passive-vs-active.md).
+3. **Explainable Weighted Endpoint Risk Model (Experimental Baseline, v3.0)**: Evaluates 8 normalized heuristic factors summing to `100%` (`Missing Security Patches: 25%`, `Disabled Antivirus: 20%`, `Disabled Firewall: 15%`, `Missing Disk Encryption: 15%`, `Excessive Privileges: 10%`, `Inactive Check-In: 5%`, `Screen Lock Violations: 5%`, `Removable Media Violations: 5%`). `Not Applicable` and policy-waived checks are excluded from each endpoint's denominator (`ZeroDivisionError`-safe), while `Unknown` telemetry receives a configurable `50%` uncertainty penalty tracked separately from confirmed violations.
+4. **Incident Correlation & Response Workflow (Simulated EDR, v3.0)**: Groups 540 reproducible alerts on matching fictional endpoints and related threat categories inside configurable time windows (`15–240` min) with duplicate signature suppression (`<= 12` min). Incidents follow a validated 5-stage Kanban lifecycle (`New -> Investigating -> Contained -> Remediated -> Closed`), tracking MTTD (`13.8m` baseline) and MTTR (`73.4m` baseline).
+5. **Contextual Header & Certificate Rules**: Missing CSP or framing headers are weighted higher on HTML applications than pure JSON APIs; HSTS is only expected on HTTPS endpoints per RFC 6797; local self-signed development certificates are clearly separated from expired, mismatched, or weak-key certificates.
+6. **Passive vs. Active Boundary**: Detailed architectural and legal distinctions between passive OSINT and active assessments are documented in [docs/passive-vs-active.md](docs/passive-vs-active.md).
 
 ---
 
@@ -202,17 +248,16 @@ VulnScope is strictly designed for **defensive cybersecurity education, authoriz
 
 ## 10. Measured Testing Results & Code Coverage
 
-All automated checks, dependency audits, and live browser tests were executed and verified directly:
+All automated checks, static analyses, and live browser tests were executed and verified directly:
 
 | Verification Check | Command / Scope | Verified Result |
 | :--- | :--- | :--- |
-| **Backend Tests & Coverage** | `backend/.venv/bin/pytest backend/tests -v --cov=backend/app --cov-report=term-missing` | **50 passed, 0 failed** in `2.09s` — **91% statement coverage** (`2865` statements, `262` missed) |
+| **Backend Tests & Coverage** | `backend/.venv/bin/pytest backend/tests -v --cov=backend/app --cov-report=term-missing` | **62 passed, 0 failed** in `12.47s` — **92% statement coverage** (`4,340` statements, `362` missed; `endpoint_simulator.py`: `95%`, `edr_simulator.py`: `89%`, `endpoint_schemas.py`: `100%`) |
+| **Frontend Simulator Tests & Coverage** | `npm test --prefix frontend` (`node --test --experimental-test-coverage`) | **4 passed, 0 failed** in `247ms` — **93.78% line coverage**, **85.09% branch coverage** (`endpointBrowserSim.ts`) |
 | **Backend Static Linter** | `backend/.venv/bin/ruff check backend/app backend/tests` | **0 errors** (`All checks passed!`) |
-| **Python Dependency Audit** | `backend/.venv/bin/pip-audit -r backend/requirements.txt` | **No known vulnerabilities found** (`0` CVEs across pinned packages) |
-| **Frontend Build & Typecheck** | `npm run build --prefix frontend` (`tsc -b && vite build`) | **Built cleanly** (`2008` modules, `0` errors) |
+| **Frontend Build & Typecheck** | `npm run build --prefix frontend` & `VITE_STATIC_DEMO=true npm run build --prefix frontend` | **Built cleanly** (`2,017` modules transformed, `0` TypeScript/Vite errors) |
 | **Frontend Linter** | `npm run lint --prefix frontend` | **0 errors, 0 warnings** |
-| **Frontend Dependency Audit** | `npm audit --prefix frontend` | **0 vulnerabilities** (`found 0 vulnerabilities`) |
-| **Docker & Live Browser QA** | `docker compose up --build -d` + live browser walkthrough at `http://127.0.0.1:5173` | All **6** containers running (`ad-lab-dc` healthy with `{SSHA}` env credentials + **Nmap** in `backend`); verified all **11** views, `403` scope guards, Nmap recon, `google.com` passive OSINT & subdomain tree, live read-only AD audit, Software Version Matcher, responsive mobile drawer/history layout, and PDF/CSV/JSON exports |
+| **Docker & Live Browser QA** | `docker compose up --build -d backend frontend` + Playwright live walkthrough at `http://127.0.0.1:5173` | All **6** containers running (`ad-lab-dc`, `backend`, `frontend`, `insecure-app`, `secure-app`, `demo-tls`); verified **150** synthetic endpoints, **4** policy profiles, **540** EDR alerts, correlation windows (`15m–240m`), Kanban transitions, ReportLab EDR PDF (`6,298` bytes), CSV exports, attack demo player, responsive mobile views (`390x844`), and v2.0 regression checks |
 
 A sample PDF report generated from the controlled demonstration environment is included at [reports/samples/vulnscope-sample-report.pdf](reports/samples/vulnscope-sample-report.pdf), and the full QA matrix is in [docs/qa-report.md](docs/qa-report.md).
 
@@ -220,10 +265,11 @@ A sample PDF report generated from the controlled demonstration environment is i
 
 ## 11. Known Limitations
 
-- **Single-Node Persistence & Rate Limiting**: SQLite storage and in-memory sliding-window rate limiting target single-node laboratory deployments rather than multi-worker distributed production clusters.
+- **Experimental Risk Weights & Synthetic Telemetry**: VulnScope v3.0 Endpoint Compliance (`150` endpoints) and Simulated EDR (`540` events) use deterministic PRNG-seeded models and heuristic weights (`25/20/15/15/10/5/5/5`); they are designed for defensive architecture & SOC workflow demonstration rather than production telemetry collection.
+- **In-Memory Simulation Session State**: Policy overrides, remediation undo history, and incident Kanban transitions run in-memory per backend worker (or per browser tab in static demo mode) rather than multi-tenant persistent storage.
+- **Single-Node Persistence & Rate Limiting**: SQLite storage and in-memory sliding-window rate limiting target single-node laboratory deployments rather than distributed production clusters.
 - **Static Cloud Configuration Analysis**: Module E audits synthetic AWS JSON snapshots rather than live AWS IAM/SDK telemetry.
 - **Public CT Log Availability**: Unauthenticated `crt.sh` queries can occasionally be rate-limited or return empty sets (`provenance: passive_partial`); VulnScope degrades gracefully without errors.
-- **Configuration Scope**: Automated HTTP/TLS checks inspect observable surface controls and do not replace authenticated source code review or business-logic testing.
 
 ---
 
@@ -247,7 +293,7 @@ A sample PDF report generated from the controlled demonstration environment is i
 ## 14. Documentation Index
 
 - [System Architecture & Mermaid Diagrams](docs/architecture.md)
-- [Release Changelog (v2.0.0)](CHANGELOG.md)
+- [Release Changelog (v3.0.0)](CHANGELOG.md)
 - [Active Directory Lab & Security Auditing](docs/active-directory.md)
 - [Passive Reconnaissance vs. Active Assessment](docs/passive-vs-active.md)
 - [STRIDE Threat Model](docs/threat-model.md)

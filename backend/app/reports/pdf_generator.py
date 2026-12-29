@@ -473,3 +473,185 @@ def generate_json_export(
 
     out_path.write_text(json.dumps(payload, indent=2), encoding="utf-8")
     return report_uid, out_path, out_path.stat().st_size
+
+
+def generate_edr_incident_pdf(
+    incident: Dict[str, Any],
+    overview: Dict[str, Any],
+) -> bytes:
+    """Render a professional ReportLab PDF report for a simulated EDR incident."""
+    buf = io.BytesIO()
+    doc = SimpleDocTemplate(
+        buf,
+        pagesize=LETTER,
+        leftMargin=0.7 * inch,
+        rightMargin=0.7 * inch,
+        topMargin=0.7 * inch,
+        bottomMargin=0.7 * inch,
+        title=f"VulnScope EDR Incident Report - {incident.get('incident_id', 'INC')}",
+        author="VulnScope Defensive EDR Simulator",
+    )
+
+    styles = getSampleStyleSheet()
+    title_style = ParagraphStyle(
+        "EdrTitle",
+        parent=styles["Title"],
+        fontSize=19,
+        leading=24,
+        textColor=colors.HexColor("#0F172A"),
+        spaceAfter=6,
+    )
+    h2_style = ParagraphStyle(
+        "EdrH2",
+        parent=styles["Heading2"],
+        fontSize=12.5,
+        leading=16,
+        textColor=colors.HexColor("#0369A1"),
+        spaceBefore=12,
+        spaceAfter=6,
+    )
+    body_style = ParagraphStyle(
+        "EdrBody",
+        parent=styles["BodyText"],
+        fontSize=9.5,
+        leading=13.5,
+        textColor=colors.HexColor("#1E293B"),
+    )
+    notice_style = ParagraphStyle(
+        "EdrNotice",
+        parent=styles["BodyText"],
+        fontSize=8.5,
+        leading=12,
+        textColor=colors.HexColor("#7C2D12"),
+        backColor=colors.HexColor("#FEF3C7"),
+        borderPadding=8,
+    )
+
+    inc_id = incident.get("incident_id", "INC-UNKNOWN")
+    story: List[Any] = [
+        Paragraph("VulnScope v3.0 — Simulated EDR Incident Report", title_style),
+        Paragraph(
+            f"<b>Incident ID:</b> {_safe(inc_id)} &nbsp;|&nbsp; "
+            f"<b>Status:</b> {_safe(incident.get('status'))} &nbsp;|&nbsp; "
+            f"<b>Severity:</b> {_safe(incident.get('severity'))}",
+            body_style,
+        ),
+        Spacer(1, 8),
+        Paragraph(
+            "<b>SIMULATED ENTERPRISE ENVIRONMENT DISCLAIMER:</b> All endpoints, telemetry events, "
+            "detection timestamps, isolation states, and incident response timelines in this report "
+            "belong exclusively to VulnScope's synthetic educational EDR simulation. No real endpoint "
+            "agents, operating system commands, malware samples, or live corporate assets were impacted.",
+            notice_style,
+        ),
+        Paragraph("1. Executive Summary", h2_style),
+        Paragraph(
+            f"Incident <b>{_safe(inc_id)}</b> ({_safe(incident.get('title'))}) was detected on fictional endpoint "
+            f"<b>{_safe(incident.get('hostname'))}</b> ({_safe(incident.get('endpoint_id'))}) assigned to "
+            f"<b>{_safe(incident.get('assigned_employee'))}</b> ({_safe(incident.get('department'))}). "
+            f"The alert correlation engine grouped <b>{incident.get('raw_event_count', 1)}</b> synthetic event(s) "
+            f"(with <b>{incident.get('suppressed_duplicates', 0)}</b> duplicate alerts suppressed) under category "
+            f"<b>{_safe(incident.get('category'))}</b>. "
+            f"Fleet EDR operational metrics at export time: Mean Time to Detect (MTTD) = "
+            f"<b>{_safe(overview.get('mttd_minutes', 0))} min</b>, Mean Time to Respond (MTTR) = "
+            f"<b>{_safe(overview.get('mttr_minutes', 0))} min</b>.",
+            body_style,
+        ),
+        Paragraph("2. Incident &amp; Affected Synthetic Endpoint Details", h2_style),
+    ]
+
+    meta_rows = [
+        ["Field", "Value"],
+        ["Incident ID", str(inc_id)],
+        ["Affected Fictional Host", f"{incident.get('hostname')} ({incident.get('endpoint_id')})"],
+        ["Operating System / Dept", f"{incident.get('operating_system')} — {incident.get('department')}"],
+        ["Assigned Employee", str(incident.get("assigned_employee", ""))],
+        ["Alert Category & Source", f"{incident.get('category')} ({incident.get('detection_source')})"],
+        ["Correlation Rationale", str(incident.get("correlation_reason", ""))],
+        ["Investigation Status", str(incident.get("status", ""))],
+        ["Assigned Analyst", str(incident.get("assigned_analyst") or "Unassigned")],
+        ["Endpoint Isolated (Simulated)", "Yes — Virtual Quarantine" if incident.get("isolated_endpoint") else "No"],
+        ["Quarantined Artifacts (Sim)", ", ".join(incident.get("quarantined_files") or []) or "None"],
+        ["False Positive Verdict", "Marked False Positive" if incident.get("false_positive") else "No"],
+    ]
+    meta_table = Table(meta_rows, colWidths=[1.9 * inch, 5.1 * inch])
+    meta_table.setStyle(
+        TableStyle(
+            [
+                ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#0F172A")),
+                ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
+                ("FONTSIZE", (0, 0), (-1, -1), 8.5),
+                ("GRID", (0, 0), (-1, -1), 0.5, colors.HexColor("#CBD5E1")),
+                ("VALIGN", (0, 0), (-1, -1), "TOP"),
+                ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, colors.HexColor("#F8FAFC")]),
+            ]
+        )
+    )
+    story.append(meta_table)
+
+    story.append(Paragraph("3. Chronological Investigation Timeline", h2_style))
+    tl_rows = [["Stage", "Timestamp (UTC)", "State", "Details"]]
+    for stage in incident.get("timeline", []):
+        tl_rows.append(
+            [
+                Paragraph(_safe(stage.get("label", "")), body_style),
+                Paragraph(_safe(stage.get("timestamp") or "Pending"), body_style),
+                Paragraph("Completed" if stage.get("completed") else "Pending", body_style),
+                Paragraph(_safe(stage.get("detail", "")), body_style),
+            ]
+        )
+    tl_table = Table(tl_rows, colWidths=[1.3 * inch, 1.55 * inch, 0.75 * inch, 3.4 * inch])
+    tl_table.setStyle(
+        TableStyle(
+            [
+                ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#0369A1")),
+                ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
+                ("FONTSIZE", (0, 0), (-1, -1), 8),
+                ("GRID", (0, 0), (-1, -1), 0.5, colors.HexColor("#CBD5E1")),
+                ("VALIGN", (0, 0), (-1, -1), "TOP"),
+            ]
+        )
+    )
+    story.append(tl_table)
+
+    story.append(Paragraph("4. Defensive Response History &amp; Analyst Notes", h2_style))
+    hist_items = incident.get("response_history") or []
+    if not hist_items:
+        story.append(Paragraph("No analyst response actions recorded yet.", body_style))
+    else:
+        for h_entry in hist_items[-15:]:
+            story.append(
+                Paragraph(
+                    f"• <b>{_safe(h_entry.get('timestamp'))}</b> — [{_safe(h_entry.get('actor', 'SOC'))}] "
+                    f"<b>{_safe(h_entry.get('action'))}</b>: {_safe(h_entry.get('detail', ''))}",
+                    body_style,
+                )
+            )
+
+    notes = incident.get("analyst_notes") or []
+    if notes:
+        story.append(Spacer(1, 6))
+        for n in notes:
+            story.append(
+                Paragraph(
+                    f"<i>Note ({_safe(n.get('timestamp'))}, {_safe(n.get('author', 'Analyst'))}):</i> "
+                    f"{_safe(n.get('note'))}",
+                    body_style,
+                )
+            )
+
+    story.append(Paragraph("5. Defensive Recommendations &amp; Resolution Status", h2_style))
+    for rec in incident.get("recommendations", []):
+        story.append(Paragraph(f"• {_safe(rec)}", body_style))
+    story.append(Spacer(1, 6))
+    story.append(
+        Paragraph(
+            f"<b>Current Resolution Status:</b> {_safe(incident.get('status'))}"
+            + (f" (Resolved at {_safe(incident.get('resolved_at'))})" if incident.get("resolved_at") else " (Investigation Open)"),
+            body_style,
+        )
+    )
+
+    doc.build(story)
+    return buf.getvalue()
+

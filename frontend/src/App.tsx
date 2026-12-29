@@ -2,6 +2,11 @@ import { useEffect, useState } from 'react';
 import { Sidebar, type NavPage } from './components/Sidebar';
 import { AdAuditPage } from './pages/AdAuditPage';
 import { CloudSecurityPage } from './pages/CloudSecurityPage';
+import { EndpointCompliancePage } from './pages/EndpointCompliancePage';
+import { EndpointEventsPage } from './pages/EndpointEventsPage';
+import { EndpointInventoryPage } from './pages/EndpointInventoryPage';
+import { EndpointOverviewPage } from './pages/EndpointOverviewPage';
+import { EndpointPoliciesPage } from './pages/EndpointPoliciesPage';
 import { FindingsPage } from './pages/FindingsPage';
 import { HistoryPage } from './pages/HistoryPage';
 import { MethodologyPage } from './pages/MethodologyPage';
@@ -43,6 +48,16 @@ export function App() {
         return <PassiveIntelPage />;
       case 'ad':
         return <AdAuditPage />;
+      case 'endpoint-overview':
+        return <EndpointOverviewPage onNavigate={setActivePage} />;
+      case 'endpoint-inventory':
+        return <EndpointInventoryPage />;
+      case 'endpoint-compliance':
+        return <EndpointCompliancePage onNavigate={setActivePage} />;
+      case 'endpoint-policies':
+        return <EndpointPoliciesPage onNavigate={setActivePage} />;
+      case 'endpoint-events':
+        return <EndpointEventsPage />;
       case 'findings':
         return <FindingsPage />;
       case 'vulnerabilities':
